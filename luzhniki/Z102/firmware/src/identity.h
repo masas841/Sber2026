@@ -1,0 +1,8 @@
+#pragma once
+#define BUILD_ID 14U
+#define BUILD_STAMP "OMZ102-FW/0000000014/448cf320088c644e"
+static const char otaPublic[] = R"KEY(-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEJZV8NQalbXCyndzap5+jQ2MIjY5s
+45rRSrKneAKNB3rfY0owWNuCZKfS3hnblGd72h0CmCGVGtWCE2xSwFGWvg==
+-----END PUBLIC KEY-----
+)KEY";

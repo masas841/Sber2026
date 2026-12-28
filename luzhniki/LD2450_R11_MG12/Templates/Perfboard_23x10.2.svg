@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="43.0mm" height="44.2mm" viewBox="0 0 43.0 44.2">
+  <title>LD2450 R11 Perfboard 23.0 x 10.2 mm (1:1)</title>
+  <rect x="10.00" y="10.00" width="23.00" height="10.20" fill="none" stroke="#000" stroke-width="0.25"/>
+  <circle cx="11.34" cy="12.56" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="11.34" cy="15.10" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="11.34" cy="17.64" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="13.88" cy="12.56" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="13.88" cy="15.10" r="0.50" fill="none" stroke="#d9480f" stroke-width="0.35"/>
+  <circle cx="13.88" cy="17.64" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="16.42" cy="12.56" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="16.42" cy="15.10" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="16.42" cy="17.64" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="18.96" cy="12.56" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="18.96" cy="15.10" r="0.50" fill="none" stroke="#d9480f" stroke-width="0.35"/>
+  <circle cx="18.96" cy="17.64" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="21.50" cy="12.56" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="21.50" cy="15.10" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="21.50" cy="17.64" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="24.04" cy="12.56" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="24.04" cy="15.10" r="0.50" fill="none" stroke="#d9480f" stroke-width="0.35"/>
+  <circle cx="24.04" cy="17.64" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="26.58" cy="12.56" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="26.58" cy="15.10" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="26.58" cy="17.64" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="29.12" cy="12.56" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="29.12" cy="15.10" r="0.50" fill="none" stroke="#d9480f" stroke-width="0.35"/>
+  <circle cx="29.12" cy="17.64" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="31.66" cy="12.56" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="31.66" cy="15.10" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <circle cx="31.66" cy="17.64" r="0.50" fill="none" stroke="#444" stroke-width="0.18"/>
+  <text x="10.00" y="27.20" font-family="Arial" font-size="2.8">23.0 x 10.2 mm · 2x KF301-2P (orange: VIN+, GND, TX, RX)</text>
+</svg>

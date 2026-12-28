@@ -1,0 +1,8 @@
+/Print/
+/STEP/
+/STL/
+/FBX/
+/Preview/
+*.pwscene
+*.pwsz
+__pycache__/

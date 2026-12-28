@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="65.0mm" height="105.0mm" viewBox="0 0 65.0 105.0">
+  <title>LD2450 R11 Silicone Gasket 1 mm (1:1)</title>
+  <rect x="10.00" y="10.00" width="45.00" height="69.00" rx="3.80" ry="3.80" fill="none" stroke="#000" stroke-width="0.25"/>
+  <rect x="12.40" y="12.40" width="40.20" height="64.20" rx="1.60" ry="1.60" fill="none" stroke="#000" stroke-width="0.25"/>
+  <line x1="10.00" y1="87.00" x2="60.00" y2="87.00" stroke="#000" stroke-width="0.35"/>
+  <text x="10.00" y="92.00" font-family="Arial" font-size="3.2">50 mm check · R11 silicone 1 mm, cut 2 (45.0 x 69.0 / 40.2 x 64.2 mm)</text>
+</svg>

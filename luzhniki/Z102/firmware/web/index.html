@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#112f2b">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>OMStudio · Пульт Z102</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#123630;--muted:#54716b;--jade:#006c53;--line:#d7e4de;--bg:#eff4f1;--soft:#e2f5eb;--lime:#a8efb9}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.45 "Segoe UI",Arial,sans-serif}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.18;letter-spacing:-.04em}
+h2{font-size:19px;line-height:1.25;letter-spacing:-.025em}
+h3{font-size:15px}
+p,.hint,small{font-size:13px;color:var(--muted)}
+small{display:block}
+strong,b{font-weight:650}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button{border:1px solid var(--line);border-radius:11px;background:white;padding:10px 15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;font-size:14px;font-weight:600;line-height:1.25}
+button:hover:enabled{box-shadow:0 2px 6px #14363217;border-color:#76aa96}
+button:active:enabled{transform:translateY(1px)}
+button:disabled,input:disabled,select:disabled{opacity:.52;cursor:default}
+input,select{width:100%;padding:10px;border:1px solid #bdd0c9;border-radius:10px;background:#fbfdfc;font-size:16px;min-height:43px;line-height:1.25}
+.file{position:relative;cursor:pointer}
+.file input{position:absolute;inset:auto 0 0;height:44px;opacity:0;cursor:pointer}
+.file span{display:flex;align-items:center;gap:12px;border:1px solid #bdd0c9;border-radius:10px;padding:6px;min-height:44px;background:#fbfdfc}
+.file span:before{content:'Выбрать';color:var(--jade);background:#dcece5;border-radius:6px;padding:6px 10px}
+.file output{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;color:var(--muted)}
+.file input:focus-visible+span{outline:3px solid #c69333}
+input[type=range]{accent-color:var(--jade);padding:0;cursor:pointer}
+label{display:grid;gap:5px;font-weight:600;font-size:13px;min-width:0}
+:focus-visible{outline:3px solid #c69333;outline-offset:2px}
+.primary{color:white;background:var(--jade);border-color:var(--jade)}
+.danger{color:#9e361d}
+.wrap{width:min(1120px,94%);margin:auto}
+header{background:#102e2a;color:white}
+.row,.split,.brand,.tabs{display:flex;align-items:center;gap:12px}
+.split{justify-content:space-between}
+.brand{font-size:21px;letter-spacing:-1px;font-weight:650;gap:9px}
+.brand b{color:#9cc0b6;font-size:13px;letter-spacing:1px;font-weight:500;border-left:1px solid #4f6966;padding-left:13px;margin-left:4px}
+header .wrap{min-height:65px}
+.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.logo{width:30px;height:30px;color:var(--lime)}
+header button{color:#d8e6e1;background:transparent;border-color:#45655f;min-height:36px;padding:8px 11px}
+.dot{width:8px;height:8px;border-radius:50%;background:#75e6b4;display:inline-block;margin-right:7px}
+#connection{font-size:13px;color:#d4ede3}
+#connection.bad .dot{background:#ffc675}
+.brandbar{height:60px;display:flex;align-items:center}
+#login{width:min(420px,92%);margin:clamp(24px,11vh,125px) auto}
+#login .card{padding:28px;gap:18px}
+#login label{gap:9px}
+#pin{font-size:22px;letter-spacing:.32em;text-align:center;padding:12px}
+#signin{min-height:47px}
+#loginError:empty{display:none}
+.warn,#loginError{color:#994516}
+.tabs{gap:8px;margin:17px auto 23px;border-bottom:1px solid #ccdbd6}
+.tabs button{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);padding:13px 15px;box-shadow:none!important}
+.tabs button[aria-pressed=true]{color:var(--jade);border-color:var(--jade)}
+.hero{margin-bottom:20px;align-items:flex-end}
+.hero p{margin-top:5px}
+.chip{display:inline-flex;align-items:center;border-radius:99px;background:#deeee6;color:#14664e;font-size:12px;font-weight:600;padding:6px 11px}
+.cards{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;align-items:start}
+.stack,.card{display:grid;gap:16px;min-width:0}
+.card{padding:21px;background:white;border-radius:18px;border:1px solid var(--line);box-shadow:0 2px 3px #18342a04}
+.card>*,.cards>*{min-width:0}
+.soft{background:#f1f6f3;padding:11px 13px;border-radius:10px;color:#39594e;font-size:13px}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:1.35px;text-transform:uppercase;color:var(--jade)}
+.even,.two,.four,.three{display:grid;grid-template-columns:1fr 1fr;gap:11px;min-width:0}
+.even{grid-template-columns:1fr 1fr}
+.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.metrics{gap:0;grid-template-columns:1fr 1fr 1fr}
+.metrics>div+div{border-left:1px solid var(--line);padding-left:16px}
+.metrics b{display:block;font-size:clamp(16px,1.8vw,22px);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.picker{gap:8px}
+.picker button{justify-content:flex-start;background:#fbfdfc;min-height:48px}
+button[aria-pressed=true]:not(.tabs button){border-color:var(--jade);background:var(--soft);color:var(--jade);box-shadow:inset 0 0 0 1px var(--jade)}
+.form-label{font-size:13px;font-weight:600;margin-bottom:7px}
+hr{margin:0;border:0;border-top:1px solid var(--line)}
+#zoneSize{font-size:13px;color:var(--jade);font-variant-numeric:tabular-nums}
+#zoneSize.warn{color:#a63c17}
+#modeNote{min-height:36px;margin-top:8px}
+#zoneInputs{gap:8px}
+#zoneInputs input{padding:9px 5px;text-align:center}
+.footrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.footrow small{font-size:12px}
+.radar{position:relative;background:linear-gradient(145deg,#102f2d,#123d34);color:#e4f6ed;border:0;padding:19px;gap:10px}
+.radar p,.radar small{color:#bbd7cd}
+.radar button{background:#234e44;color:#ecfcf5;border-color:#427165;min-height:36px;font-size:13px;padding:8px 11px}
+.radar .chip{background:#2a554c;color:#d0f0df}
+.radar .hot{background:#b4f8bc;color:#124330}
+#plot{width:100%;display:block;user-select:none;overflow:visible}
+@media(max-width:480px){#axis{font-size:22px}#points text{font-size:24px}}
+#plot.draw{touch-action:none;cursor:crosshair}
+.legend{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.legend span{display:inline-flex;gap:7px;align-items:center}
+.legend i{width:10px;height:10px;border-radius:2px;border:1px solid #92ecbd;background:#94f9bf40}
+.legend .target{border-radius:100%;background:#ffd085;border-color:#ffd085}
+#coords{display:grid;gap:6px;font-variant-numeric:tabular-nums}
+.track{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:0 10px;border-top:1px solid #ffffff24;padding-top:8px}
+.track>span{display:grid;place-items:center;grid-row:span 2;font-size:13px;border-radius:50%;height:24px;background:var(--tone);font-weight:700;color:#0c312b}
+.track b{font-size:15px;line-height:1.55}
+.track b+ b{color:#d8eee4;font-weight:500}
+.track small{grid-column:2/4;font-size:12px}
+#radarDetail{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;color:#afd5c8;font-size:12px;font-variant-numeric:tabular-nums}
+#radarHint{font-size:13px;line-height:1.45}
+.legend .tail{width:24px;border:0;background:radial-gradient(circle,#d5f7df 2px,transparent 2.5px) 0 center/8px 8px;mask-image:linear-gradient(to right,#0003,#000)}
+.radar .lost{color:#ffdcbb;background:#71432e}
+#coords[hidden],#radarDetail[hidden]{display:none}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+#scenes button{padding:10px 1px}
+.sliders{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:16px;align-items:center}
+.sliders label{gap:0}
+.sliders input[type=number]{margin-top:10px;text-align:center}
+#notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:min(480px,92%);box-shadow:0 8px 26px #0f292b30;background:#064c3d;color:white;border:1px solid #8cc1ae;border-radius:12px;padding:13px 16px;z-index:5;font-size:14px;text-align:center;pointer-events:none}
+#notice.warn{background:#803416;border-color:#c97f5a;color:white}
+#blocked{background:#fff1d2;color:#854c10;margin-bottom:16px}
+footer{padding:18px 0 34px;font-size:12px;color:var(--muted)}
+footer span{white-space:nowrap}
+#deviceInfo{overflow-wrap:anywhere}
+#credentials{gap:12px}
+@media(max-width:940px){.cards{grid-template-columns:1fr 1fr;gap:12px}.card{padding:16px;gap:12px}.four{gap:7px}.metrics>div+div{padding-left:10px}.picker button{padding:10px;font-size:13px}.footrow{flex-wrap:wrap}.footrow button{flex-grow:1}}
+@media(max-width:790px){.cards{grid-template-columns:1fr}.wrap{width:min(600px,94%)}.stack{gap:12px}.tabs{gap:0;margin:6px auto 18px}.tabs button{flex:auto;padding:13px 4px;gap:6px}.hero{margin-bottom:14px;align-items:start;gap:6px}.hero .chip{display:none}.brand{font-size:18px;gap:6px}.brand b{padding-left:8px;font-size:11px}.logo{width:25px;height:25px}header .wrap{min-height:57px}.footrow button{flex-grow:0}.hero p{margin-top:3px}#login .card{padding:22px}#exit span{display:none}.row{gap:8px}.metrics b{font-size:18px}#modeNote{min-height:0}.radar{gap:10px}}
+@media(max-width:460px){.tabs button{font-size:13px}.tabs .icon{display:none}.brand b{display:none}.card{padding:14px;border-radius:14px}.metrics b{font-size:16px}.metrics small{font-size:11px}.metrics>div+div{padding-left:7px}.radar .split{gap:6px}.radar h2{font-size:16px}.radar .chip{font-size:11px;padding:5px 8px}.radar button{padding:8px;font-size:12px}.legend{font-size:12px}.two{gap:8px}.picker button{padding:9px 7px;gap:6px}.picker .icon{width:17px}.two select{font-size:15px;padding:10px 3px}.footrow button{flex:1 0 100%}.four{grid-template-columns:1fr 1fr}#scenes{grid-template-columns:repeat(4,minmax(0,1fr))}#scenes button{font-size:12px;min-height:78px}#scenes .icon{width:27px;height:27px}.sliders{gap:10px}.primary{min-height:46px}.tabs{gap:3px}.actions button{flex:auto}#connection{font-size:12px}#exit{padding:8px}#login .card{gap:14px}#zoneSize{font-size:12px}footer{flex-wrap:wrap}}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s,box-shadow .15s}}
+.tiltbox{margin:0;padding:0;border:0;min-width:0;display:grid;gap:10px}.tiltrow{display:grid;grid-template-columns:26px minmax(36px,1fr) minmax(64px,1.3fr) minmax(36px,1fr) minmax(78px,1.65fr);gap:5px;align-items:center}
+.tiltrow>strong{font-size:15px;text-align:center;border-radius:20px;line-height:26px}
+.tiltrow.ison>strong{background:#116549;color:white}
+.tiltrow input,.tiltrow button{font:600 14px/1.3 system-ui,sans-serif;min-height:43px;padding:4px 2px;margin:0;text-align:center;width:100%;min-width:0}
+.tiltrow input{font-size:16px;font-weight:500;appearance:textfield}
+.tiltrow.touched input{background:#fff4d8;border-color:#c49b49;color:#543b0a}
+.tiltrow input:invalid{border-color:#b04c33}.tiltrow button[data-preview]{color:#116549;border-color:#95b9ac;background:#edf8f2}
+
+
+.tiltrow.hascolor{grid-template-columns:26px minmax(32px,1fr) minmax(62px,1.3fr) minmax(32px,1fr) minmax(80px,1.7fr);padding:5px 0 10px;border-bottom:1px solid #dfe9e5}
+.tiltrow select{min-width:0;width:100%;margin:0;min-height:42px;padding:5px 9px;font-size:16px;grid-column:2/5;grid-row:2}
+.tiltrow.hascolor button[data-preview]{grid-row:1/3;grid-column:5;align-self:stretch}
+.tiltrow.hascolor strong{grid-row:1/3}.tiltrow.touched select{border-color:#b18738}
+.tiltrow select[hidden]{display:none}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H4v16h6M8 12h13m-4-4 4 4-4 4"/></symbol>
+<symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 19 5"/><circle cx="8" cy="9" r="1" fill="currentColor"/></symbol>
+<symbol id="i-light" viewBox="0 0 24 24"><path d="M4 3h16v6H4zM8 9l-5 11h18L16 9M12 9v5"/></symbol>
+<symbol id="i-board" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M10 10h4v4h-4z"/></symbol>
+</defs></svg>
+<header><div class="wrap split">
+<div class="brand"><svg class="logo" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M25 14a10 10 0 1 0-5 12M14 16a5 5 0 1 0 10 0"/><path d="M23 3v19l6 6"/></svg>OMStudio <b>Z102</b></div>
+<div class="row" id="session" hidden><span id="connection"><i class="dot"></i><span id="online">На связи</span></span><button id="exit" aria-label="Выйти"><svg class="icon"><use href="#i-logout"/></svg><span>Выйти</span></button></div>
+</div></header>
+<main class="wrap">
+<section id="login" hidden><form id="enter" class="card" autocomplete="off">
+<div class="eyebrow">Z102 · Локальный доступ</div><h1>Пульт проекции</h1>
+<p>Подключитесь к сети контроллера и введите восемь цифр PIN-кода.</p>
+<label>PIN-код<input type="password" id="pin" inputmode="numeric" pattern="[0-9]{8}" required minlength="8" maxlength="8" autocomplete="off"></label>
+<p id="loginError" role="alert"></p><button class="primary" id="signin">Войти в пульт</button>
+</form></section>
+<div id="app" hidden>
+<nav class="tabs" aria-label="Разделы пульта">
+<button data-page="auto" aria-pressed="true"><svg class="icon"><use href="#i-radar"/></svg>Срабатывания</button>
+<button data-page="light" aria-pressed="false"><svg class="icon"><use href="#i-light"/></svg>Проекция</button>
+<button data-page="system" aria-pressed="false"><svg class="icon"><use href="#i-board"/></svg>Устройство</button>
+</nav>
+<div class="soft" id="blocked" role="status" hidden></div>
+<section id="auto">
+<div class="split hero"><div><h1>Смена рисунка</h1><p id="actual"></p></div><div class="chip" id="currentScene"></div></div>
+<div class="cards">
+<div class="stack">
+<div class="card radar">
+<div class="split"><h2>План зоны</h2><span id="radarState" class="chip"></span></div>
+<svg id="plot" viewBox="0 0 600 340" role="img" aria-label="Положение целей относительно радара в миллиметрах">
+<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.1" fill="#9ad7c3" opacity=".18"/></pattern><clipPath id="window"><rect width="540" height="270" x="48" y="20"/></clipPath></defs>
+<rect width="540" height="270" x="48" y="20" rx="8" fill="#0b2827"/>
+<g clip-path="url(#window)">
+<rect x="48" y="20" width="540" height="270" fill="url(#grid)"/>
+<g id="mesh"></g>
+<rect id="zone" fill="#64db9d" fill-opacity=".20" stroke="#90edb9" stroke-width="2.2" rx="2"/>
+<g id="trail" pointer-events="none"></g><g id="points"></g>
+</g>
+<g id="axis" font-family="Segoe UI, sans-serif" font-size="16" fill="#b5d3c9"></g>
+<g transform="translate(318,290)" fill="#b0ffd1"><circle r="6"/><path d="M-11 -9Q0 -20 11 -9m-17 4Q0 -11 6 -5" fill="none" stroke="#b0ffd1" stroke-width="2"/></g>
+</svg>
+<div class="legend"><span><i></i>Зона</span><span><i class="target"></i>Цели <b id="count">0</b></span><span><i class="tail"></i>След 3 с</span></div>
+<div class="actions"><button id="scale">Весь обзор</button><button id="draw" aria-pressed="false">Нарисовать зону</button></div>
+<div id="coords" aria-label="Дальность и радиальная скорость целей" hidden></div>
+<p id="radarHint"></p>
+<div id="radarDetail" hidden><span id="feed"></span><span id="loss"></span></div>
+</div>
+<div class="card metrics">
+<div><small>Срабатывания</small><b id="triggers"></b></div>
+<div><small>Последнее</small><b id="last"></b></div>
+<div><small id="inputLabel">Контакт IO13</small><b id="input"></b></div>
+</div>
+</div>
+<div class="stack">
+<form id="settings" class="card">
+<h2>Датчик</h2>
+<p id="modeNote"></p>
+<div class="two"><label>Вход датчика<select id="kind"><option value="contact">Контакт IO13</option><option value="radar">Радар</option></select></label>
+<label>Пауза, мс<input id="cooldown" type="number" inputmode="numeric" min="1000" max="60000" required></label></div>
+<hr>
+<div class="split"><h3>Границы, мм</h3><span id="zoneSize"></span></div>
+<div class="four" id="zoneInputs">
+<label>X мин.<input id="xmin" type="number" min="-6000" max="6000" required></label>
+<label>X макс.<input id="xmax" type="number" min="-6000" max="6000" required></label>
+<label>Y мин.<input id="ymin" type="number" min="0" max="6000" required></label>
+<label>Y макс.<input id="ymax" type="number" min="0" max="6000" required></label>
+</div>
+<p>X — влево и вправо от радара, Y — вперёд. Минимальный размер 100 × 100 мм.</p>
+<div class="footrow"><small id="dirty"></small><button class="primary write" id="saveMode">Сохранить</button></div>
+</form>
+<form id="backupForm" class="card" hidden>
+<div class="split"><h2>Резерв Bluetooth</h2><span id="backupBadge" class="chip"></span></div>
+<div class="soft"><b id="route"></b><p id="radioState"></p><small id="linkStats"></small></div>
+<label>Имя радара Bluetooth<input id="peer" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="23" placeholder="HLK-LD2450_9CA4"></label>
+<p id="radioNote">Сверьте имя с датчиком и отключите от него телефон. Основной вход — IO13. При обрыве связи Z102 перейдёт на Bluetooth и вернётся к проводу после восстановления.</p>
+<div class="actions"><button id="backupOn" class="primary write">Включить резерв</button><button type="button" class="write danger" id="backupOff" hidden>Отключить</button></div>
+</form>
+</div>
+</div></section>
+<section id="light" hidden>
+<div class="hero"><h1>Ручное управление</h1><p id="lightState"></p></div>
+<div class="cards even">
+<div class="card">
+<h2>Выбор рисунка</h2>
+<div id="scenes" class="four"></div>
+<div class="soft" id="powerInfo"></div>
+<h2>Настройка гобо</h2>
+<p>E2 · STANDARD 14CH · 001. Угол 0–360°, шаг 3°. «Показать» сохраняет угол и цвет выбранного рисунка.</p>
+<fieldset id="tiltBox" disabled class="tiltbox" aria-label="Углы и цвета гобо"></fieldset>
+<p>Вход в зону — гобо 2, 3 или 4. Выход — гобо 1.</p>
+</div>
+<form id="settingsLight" class="card">
+<h2>Настройки прожектора</h2>
+<div id="channels" class="sliders"></div>
+<p>DMX от 0 до 255.</p>
+<button class="primary write" id="applyLight">Применить</button>
+</form>
+</div></section>
+<section id="system" hidden>
+<div class="hero"><h1>Устройство</h1><p id="deviceInfo"></p></div>
+<div class="cards even">
+<div class="stack">
+<form id="credentials" class="card" autocomplete="off">
+<h2>Связь с сервером</h2><p>DHCP. Укажите домен без протокола и пути. Свой сертификат CA задаётся по USB.</p>
+<label>Домен или IPv4<input required id="host" maxlength="127" autocomplete="off" placeholder="node.example.org" autocapitalize="off" spellcheck="false"></label>
+<div class="two"><label>Порт<input id="port" type="number" min="1" max="65535" required inputmode="numeric"></label>
+<label>Адрес PHY<select id="phy"><option value="1">1</option><option value="0">0</option></select></label></div>
+<label>Токен контроллера<input id="token" autocomplete="off" type="password" maxlength="64" required pattern="[0-9a-f]{64}" placeholder="64 символа 0–9 и a–f"></label>
+<p>При сохранении включится питание V+ и плата перезапустится.</p>
+<button class="primary write" id="saveNetwork">Сохранить сеть</button>
+</form>
+<div class="card" id="powerCard"><h2>Автономная работа</h2>
+<p id="powerText"></p><button class="write" id="standalone"></button></div>
+</div>
+<div class="stack">
+<form class="card" id="upload">
+<h2>Обновление прошивки</h2>
+<p>Выберите файлы одной сборки. Не отключайте питание и Wi-Fi.</p>
+<label class="file">Манифест · manifest.json<input id="manifest" type="file" accept=".json" required><span><output id="manifestName">Файл не выбран</output></span></label>
+<label class="file">Образ · firmware.bin<input id="image" type="file" accept=".bin" required><span><output id="imageName">Файл не выбран</output></span></label>
+<button class="primary write" id="ota">Установить обновление</button>
+<p id="uploadNote" role="status"></p>
+</form>
+<div class="card"><h2>Перезапуск</h2><p>После перезапуска войдите заново на 192.168.4.1.</p><button class="danger write" id="reboot">Перезагрузить плату</button></div>
+</div>
+</div></section>
+<footer class="split"><span id="build"></span><span id="dmx"></span></footer>
+</div>
+<section id="restart" class="card" hidden style="max-width:510px;margin:10vh auto"><h2>Повторное подключение</h2><p id="restartText"></p><p>Войдите снова по Wi-Fi на 192.168.4.1.</p><button id="again" class="primary">Проверить связь</button></section>
+<p id="notice" role="status" hidden></p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), list=q=>Array.from(document.querySelectorAll(q));
+const text=(id,t)=>{const el=$(id);if(el.textContent!==String(t))el.textContent=t};
+const show=(id,yes)=>{const el=$(id);if(el.hidden===!!yes)el.hidden=!yes};
+const value=id=>Number($(id).value);
+const types={sensor:'Датчик',none:'—'};
+const zoneKeys=['xmin','xmax','ymin','ymax'], sliders={dimmer:'Яркость',zoom:'Зум',focus:'Фокус'};
+const retry='Проверьте подключение к Wi-Fi контроллера.';
+let state=null,mode,dirty=false,edited=new Set(),online=false,sending=false,refreshing=false;
+let revision=0,stopped=false,pollTimer,infoTimer,full=false,drawing=false,drag=null,range=3000,targetBuild=0;
+function notify(msg,warn=false){
+ clearTimeout(infoTimer);text('notice',msg);$('notice').classList.toggle('warn',warn);show('notice',true);
+ infoTimer=setTimeout(()=>show('notice',false),warn?5200:2700);
+}
+function clearPrivate(){
+ $('pin').value='';$('token').value='';
+}
+window.addEventListener('pagehide',clearPrivate);
+for(const id of ['manifest','image'])$(id).onchange=()=>text(id+'Name',$(id).files[0]?.name||'Файл не выбран');
+function signedOut(error=''){
+ clearPrivate();clearTimeout(pollTimer);clearTimeout(staleTimer);stopped=true;state=null;online=false;dirty=false;edited.clear();
+ $('upload').reset();$('manifest').onchange();$('image').onchange();$('credentials').reset();
+ show('app',false);show('session',false);show('restart',false);show('login',true);
+ text('loginError',error);text('uploadNote','');show('notice',false);
+}
+function restart(msg){
+ signedOut();show('login',false);show('restart',true);text('restartText',msg);
+}
+const friendly={busy:'Плата занята. Повторите позже.',invalid:'Проверьте введённые данные.',limited:'Слишком много попыток. Подождите и повторите.',not_ready:'Плата ещё не готова.',storage:'Не удалось сохранить данные.',old_build:'Требуется более новая сборка.',bad_signature:'Подпись прошивки не прошла проверку.',no_dmx:'Нет подтверждения от выхода DMX.'};
+async function api(path,body,headers={},timeout=4600){
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),timeout);
+ try{
+  const o={cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',signal:ctl.signal};
+  if(body!==undefined){
+   o.method='POST';o.headers={'X-OM':'1','Content-Type':'application/json',...headers};
+   o.body=body instanceof Blob?body:JSON.stringify(body);
+  }
+  const resp=await fetch('/api/'+path,o);
+  if(resp.status===401){signedOut(path==='login'?'Проверьте PIN-код.':'');return null}
+  const data=await resp.json();
+  if(!resp.ok||!data||data.ok===false||body!==undefined&&data.ok!==true){
+   const code=data?.error||({409:'busy',400:'invalid',429:'limited'})[resp.status];
+   throw new Error(Object.hasOwn(friendly,code)?friendly[code]:'Контроллер отклонил запрос.');
+  }
+  return data;
+ }catch(e){if(Object.values(friendly).includes(e.message)||e.message==='Контроллер отклонил запрос.')throw e;throw new Error(retry)}
+ finally{clearTimeout(timer)}
+}
+const akeys=['angle1','angle2','angle3','angle4'];
+function makeAngles(changes,save,refresh){
+ const box=$('tiltBox');
+ for(const [index,k] of akeys.entries()){
+  const n=index+1,c='color'+n,row=document.createElement('div');row.className='tiltrow';
+  row.innerHTML='<strong>'+n+'</strong><button type="button" aria-label="Гобо '+n+', минус 3 градуса" data-step="-1">−</button>'+
+   '<input id="'+k+'" type="number" step="3" min="0" max="360" inputmode="numeric" required aria-label="Угол гобо '+n+' в градусах">'+
+   '<button type="button" aria-label="Гобо '+n+', плюс 3 градуса" data-step="1">+</button>'+
+   '<select hidden id="'+c+'" aria-label="Цвет гобо '+n+'"></select>'+
+   '<button type="button" data-preview="'+n+'" aria-label="Показать гобо '+n+' и сохранить настройки">Показать</button>';
+  box.append(row);
+  const number=$(k),color=$(c);
+  for(let i=0;i<6;i++)color.add(new Option(i?'Цвет '+i:'Белый',String(i)));
+  color.onchange=()=>{changes.add(c);row.classList.add('touched')};
+  number.oninput=()=>{changes.add(k);row.classList.add('touched')};
+  row.onkeydown=e=>{
+   if(e.key==='Escape'){changes.delete(k);changes.delete(c);refresh()}
+   if(e.key==='Enter'&&e.target===number){e.preventDefault();row.querySelector('[data-preview]').click()}
+  };
+  for(const button of row.querySelectorAll('[data-step]'))button.onclick=()=>{
+   if(button.dataset.step==='1')number.stepUp();else number.stepDown();
+   number.oninput()
+  };
+  row.querySelector('[data-preview]').onclick=()=>{
+   if(!number.reportValidity())return;
+   const fields={scene:n};
+   if(changes.has(k))fields[k]=number.valueAsNumber;
+   if(!color.hidden&&changes.has(c))fields[c]=Number(color.value);
+   save(fields)
+  }
+ }
+ const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Отменить правки гобо';
+ cancel.onclick=()=>{for(const k of akeys){changes.delete(k);changes.delete('color'+k.slice(-1))}refresh()};box.append(cancel)
+}
+function updateAngles(data,changes){
+ for(const [i,k] of akeys.entries()){
+  const el=$(k),row=el.parentElement,c='color'+(i+1),color=$(c);
+  if(!changes.has(k)&&el.value!==String(data?.[k]??''))el.value=data?.[k]??'';
+  color.hidden=data?.[c]==null;
+  if(!color.hidden&&!changes.has(c)&&color.value!==String(data[c]))color.value=String(data[c]);
+  row.classList.toggle('hascolor',!color.hidden);
+  row.classList.toggle('ison',data?.scene===i+1);
+  row.classList.toggle('touched',changes.has(k)||changes.has(c))
+ }
+}
+makeAngles(edited,fields=>post('set',fields,'Гобо '+fields.scene+' · настройки сохранены.'),()=>updateAngles(state,edited));
+function canWrite(){return !!state&&online&&!state.busy&&!state.pending&&!sending}
+function lock(){
+ const blocked=!canWrite();
+ for(const b of list('.write'))b.disabled=blocked;
+ for(const el of list('#settingsLight input'))el.disabled=!state?.active||sending;
+ $('tiltBox').disabled=blocked||!state?.active||state?.angle1==null;
+ $('applyLight').disabled=blocked||!state?.active||!Object.keys(sliders).some(k=>edited.has(k));
+ $('saveMode').disabled=blocked||!dirty||!validZone();
+ $('standalone').disabled=blocked||state?.configured;
+ $('peer').disabled=sending;
+ $('backupOn').disabled=blocked||dirty||state?.kind!=='radar'||$('peer').value.trim()===state?.link?.peer;
+ $('backupOff').disabled=blocked||dirty;
+ $('exit').disabled=sending;$('signin').disabled=sending;
+ for(const el of list('#settings input,#settings select,#modes button,#draw,#credentials input,#credentials select,#upload input'))el.disabled=sending;
+}
+// Limit the active radar view to 10 starts/s. Never queue another GET behind a slow one.
+let gridRange=0,staleTimer;
+function live(){return state?.kind==='radar'&&!document.hidden&&!$('auto').hidden&&!state.busy&&!state.pending}
+function wake(){if(!stopped&&!sending&&!refreshing&&live()){clearTimeout(pollTimer);poll()}}
+document.addEventListener('visibilitychange',wake);
+async function poll(){
+ if(stopped||sending||refreshing)return;
+ refreshing=true;const stamp=revision,started=performance.now();
+ try{
+  const data=await api('state');
+  if(stamp!==revision||!data)return;
+  if(!data.zone||!data.radar)throw Error();
+  online=true;const first=!state;state=data;
+  clearTimeout(staleTimer);
+  if(live())staleTimer=setTimeout(()=>{
+   if(state===data&&live()&&!sending){online=false;map();lock();text('online','Нет обновлений');$('connection').classList.add('bad')}
+  },1800);
+  show('login',false);show('app',true);show('session',true);show('restart',false);
+  render(first);
+ }catch(e){
+  online=false;
+  if(state){map();text('online','Нет связи');$('connection').classList.add('bad');show('blocked',true);text('blocked','Нет связи. Показаны последние данные. '+retry)}
+  else{show('login',true);text('loginError',e.message||retry)}
+ }finally{
+  refreshing=false;lock();
+  if(!stopped&&!sending){
+   const delay=online&&live()?Math.max(0,Math.ceil(100-(performance.now()-started))):1250;
+   pollTimer=setTimeout(poll,stamp===revision?delay:10);
+  }
+ }
+}
+async function post(path,body,message,headers={},reboot=false){
+ if(sending||!['login','logout'].includes(path)&&!canWrite())return;
+ sending=true;revision++;clearTimeout(pollTimer);lock();
+ try{
+  const answer=await api(path,body,headers,path==='ota'?150000:7500);
+  if(!answer)return;
+  if(path==='logout'){signedOut();return}
+  if(path==='login'){stopped=false;text('loginError','');return}
+  if(path==='mode')dirty=false;
+  if(path==='set')for(const k of Object.keys(body))edited.delete(k);
+  if(reboot){if(path==='ota')targetBuild=Number(headers['X-Build']);restart(message);return}
+  notify(message);
+ }catch(e){
+  if(path==='login')text('loginError',e.message);
+  else if(reboot&&e.message===retry)restart('Команда не подтверждена. Проверьте состояние платы после подключения.');
+  else notify(e.message,true);
+ }finally{
+  sending=false;lock();if(!stopped)poll();
+ }
+}
+$('enter').onsubmit=e=>{
+ e.preventDefault();const pin=$('pin').value;clearPrivate();
+ if(/^\d{8}$/.test(pin))post('login',{pin});
+};
+$('exit').onclick=()=>post('logout',{});
+$('again').onclick=()=>{stopped=false;show('restart',false);poll()};
+for(const b of list('[data-page]'))b.onclick=()=>{
+ for(const item of list('[data-page]')){item.setAttribute('aria-pressed',String(item===b));show(item.dataset.page,item===b)}
+ wake();
+};
+function zone(){return Object.fromEntries(zoneKeys.map(k=>[k,value(k)]))}
+function validZone(){
+ const z=zone();return zoneKeys.every(k=>$(k).validity.valid)&&z.xmax-z.xmin>=100&&z.ymax-z.ymin>=100;
+}
+function modes(){
+ const radar=$('kind').value==='radar';
+ text('modeNote',radar?'Смена при входе в зону радара.':'Смена при замыкании контакта IO13.');
+ text('dirty',dirty?'Есть изменения':'Настройки на плате');
+}
+function change(){
+ dirty=true;modes();map();lock();
+}
+$('settings').oninput=change;
+$('settings').onsubmit=e=>{
+ e.preventDefault();if(!validZone())return;
+ post('mode',{mode,kind:$('kind').value,cooldown:value('cooldown'),zone:zone()},'Настройки сохранены.');
+};
+$('peer').oninput=lock;
+function setBackup(peer){
+ if(!canWrite()||dirty||!state?.link)return;
+ if(peer && !/^HLK-LD2450[_-][0-9A-Fa-f]{4,12}$/.test(peer))return notify('Укажите полное имя радара с суффиксом.',true);
+ const ask=peer?'Подключить резерв к '+peer+'?':'Отключить резерв и удалить привязку радара?';
+ if(confirm(ask+' Плата перезапустится, передача DMX кратковременно прервётся.'))
+   post('backup',{peer},'Настройки Bluetooth сохранены.',{},true);
+}
+$('backupForm').onsubmit=e=>{
+ e.preventDefault();
+ const name=$('peer').value.trim();
+ if(!name)return notify('Укажите полное имя радара.',true);
+ if(!$('backupOn').disabled)setBackup(name);
+};
+$('backupOff').onclick=()=>setBackup('');
+function linkInfo(){
+ const link=state.link;
+ show('backupForm',!!link&&link.status!=='unavailable'&&(state.kind==='radar'||!!link.peer));
+ if(!link)return;
+ const fresh=ms=>ms>=0&&ms<500;
+ const wire=fresh(link.wireMs),ble=fresh(link.bleMs);
+ const source=link.source==='uart'?'Провод IO13':link.source==='ble'?'Bluetooth':'Нет кадров';
+ const label={idle:'Ожидание режима радара',scanning:'Поиск радара',connecting:'Установка соединения',subscribed:'Ждём координаты',
+ streaming:ble?'Идут данные':'Пауза в потоке',no_frames:'Нет кадров, повторное подключение',disconnected:'Связь потеряна, повторяем',
+ not_found:'Радар не найден. Проверьте имя и подключение телефона.',ambiguous:'Два радара с одинаковым именем',
+ wrong_address:'Адрес не совпадает. Сверьте датчик перед новой привязкой.',connect_failed:'Нет соединения, повторяем',
+ storage:'Не удалось сохранить адрес',subscribe_error:'Не удалось включить приём',low_memory:'Недостаточно памяти для Bluetooth',
+ init_error:'Ошибка запуска Bluetooth',no_client:'Канал Bluetooth занят'};
+ text('backupBadge',!online?'Нет связи':!link.peer?'Выключен':link.source==='ble'?'В работе':ble?'Готов':'Ожидание');
+ text('route',online?'Активный канал · '+(state.kind==='radar'?source:'Контакт IO13'):'Нет данных от Z102');
+ text('radioState',!online?'':link.peer?link.peer+' · '+(label[link.status]||'Подключение')+
+  (link.rssi?' · '+link.rssi+' дБм при поиске':''):'Bluetooth не занимает соединение с радаром.');
+ text('linkStats',online?'IO13 '+(wire?'✓':'—')+' '+link.wireFrames+' кадр. · BLE '+(ble?'✓':'—')+' '+link.bleFrames+' кадр. · Смен канала '+link.switches:'');
+ text('backupOn',link.peer?'Сменить радар':'Включить резерв');
+ show('backupOff',!!link.peer);
+}
+function svgNode(id,name,attr,label){
+ const el=document.createElementNS('http://www.w3.org/2000/svg',name);
+ for(const [k,v] of Object.entries(attr))el.setAttribute(k,v);
+ if(label!==undefined)el.textContent=label;
+ $(id).append(el);
+}
+const tones=['#ffd085','#75daff','#ecabff'];
+const fmt=(n,d=2)=>n.toFixed(d).replace('.',',');
+function elapsed(ms){
+ if(ms<0||ms==null)return '—';
+ return ms>=86400000?'более суток':ms>=60000?Math.floor(ms/60000)+' мин':fmt(ms/1000,1)+' с';
+}
+function marks(rows,x,y){
+ // Real samples only. Dots cannot bridge dropouts or connect different people.
+ const node=$('trail');node.replaceChildren();
+ const paths=Array.from({length:3},()=>Array(10).fill(''));
+ for(const [age,...xy] of rows){
+  if(age<0||age>=3000)continue;
+  for(let i=0;i<3;i++){
+   const a=xy[2*i],b=xy[2*i+1];
+   if(!Number.isFinite(a)||!Number.isFinite(b)||(!a&&!b))continue;
+   paths[i][Math.floor(age/300)]+='M'+x(a).toFixed(1)+' '+y(b).toFixed(1)+'h.1';
+  }
+ }
+ paths.forEach((levels,i)=>levels.forEach((d,k)=>{
+  if(d)svgNode('trail','path',{d,stroke:tones[i],'stroke-width':7-k*.32,'stroke-linecap':'round',opacity:.72-k*.066,fill:'none'});
+ }));
+}
+function rowsFor(targets){
+ const holder=$('coords');
+ for(let i=0;i<targets.length;i++){
+  const p=targets[i],slot=p.slot||i+1;
+  let row=holder.children[i];
+  if(!row){
+   row=document.createElement('div');row.className='track';
+   for(const tag of ['span','b','b','small'])row.append(document.createElement(tag));
+   holder.append(row);
+  }
+  row.style.setProperty('--tone',tones[slot-1]);
+  const values=[slot,fmt(Math.hypot(p.x,p.y)/1000)+' м',(p.speed>0?'+':'')+fmt(p.speed/100)+' м/с',
+                'X '+p.x+'   ·   Y '+p.y+' мм'];
+  values.forEach((v,j)=>{if(row.children[j].textContent!==String(v))row.children[j].textContent=v});
+ }
+ while(holder.children.length>targets.length)holder.lastElementChild.remove();
+ show('coords',!!targets.length);
+}
+function map(){
+ if(!state)return;
+ const z=zone(),r=state.radar,valid=validZone();
+ const radar=online&&state.kind==='radar'&&r.online;
+ const targets=radar?r.targets.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)):[];
+ if(!drag)range=full||drawing?6000:Math.min(6000,Math.max(1500,Math.ceil(Math.max(z.ymax,Math.abs(z.xmin),Math.abs(z.xmax))*1.12/500)*500));
+ const factor=270/range, x=v=>318+v*factor, y=v=>290-v*factor;
+ const step=range>4500?2000:range>2500?1000:500;
+ $('points').replaceChildren();
+ if(gridRange!==range){
+ gridRange=range;
+ $('mesh').replaceChildren();$('axis').replaceChildren();
+ const line=(x1,y1,x2,y2,center=false)=>svgNode('mesh','line',{x1,y1,x2,y2,stroke:center?'#83b1a3':'#275249','stroke-dasharray':center?'6 5':'none'});
+ for(let v=-Math.floor(range/step)*step;v<=range;v+=step){
+  line(x(v),20,x(v),290,!v);
+  if(v%(step*2)===0)svgNode('axis','text',{x:x(v),y:320,'text-anchor':v===range?'end':v===-range?'start':'middle'},v);
+ }
+ for(let v=step;v<=range;v+=step){
+  line(48,y(v),588,y(v));
+  if(v%(step*2)===0||v===step)svgNode('axis','text',{x:43,y:y(v)+5,'text-anchor':'end'},v);
+ }
+ }
+ const w=z.xmax-z.xmin,h=z.ymax-z.ymin;
+ for(const [k,v] of Object.entries({x:x(z.xmin),y:y(z.ymax),width:valid?w*factor:0,height:valid?h*factor:0}))$('zone').setAttribute(k,v);
+ $('zone').setAttribute('stroke-dasharray',dirty?'8 5':'none');
+ $('zoneSize').classList.toggle('warn',!valid);text('zoneSize',valid?w+' × '+h+' мм':'Проверьте границы');
+ const on=state.kind==='radar';
+ marks(online&&on?r.trail||[]:[],x,y);
+ targets.forEach((p,i)=>{
+  const slot=p.slot||i+1,tone=tones[slot-1];
+  svgNode('points','circle',{cx:x(p.x),cy:y(p.y),r:16,fill:tone,opacity:.2});
+  svgNode('points','circle',{cx:x(p.x),cy:y(p.y),r:7,fill:tone,stroke:'#fff7dd','stroke-width':2});
+  svgNode('points','text',{x:x(p.x)+(x(p.x)>567?-24:12),y:y(p.y)+(y(p.y)<44?23:-10),'font-size':19,fill:tone},slot);
+ });
+ text('count',targets.length);
+ rowsFor(targets);
+ const near=targets.some(p=>Math.abs(p.x)>range||p.y>range);
+ const inside=targets.some(p=>p.x>=state.zone.xmin&&p.x<=state.zone.xmax&&p.y>=state.zone.ymin&&p.y<=state.zone.ymax);
+ const seen=r.seenMs>=0;
+ text('radarState',!online?'Нет обновлений':!on?'Вход IO13':!radar?'Нет кадров':r.occupied?'Зона занята':r.armed?'Зона свободна':'Ожидание');
+ $('radarState').classList.toggle('hot',radar&&r.occupied);
+ $('radarState').classList.toggle('lost',!online||on&&!radar);
+ text('radarHint',!online?'Нет свежих данных от Z102. Проверьте Wi-Fi.':
+ drawing?'Проведите по плану от одного угла к противоположному.':
+ !on?'Выберите радар и сохраните настройки, чтобы увидеть цели.':
+ !radar?(r.frameMs>=0?'Нет кадров уже '+elapsed(r.frameMs)+'. ':'Кадры ещё не поступали. ')+'Проверьте питание радара и TX.':
+ !targets.length?(seen?'Целей нет. Последняя отметка '+elapsed(r.seenMs)+' назад.':'Кадры идут. Цели пока не обнаружены.'):
+ near?'Есть цель за границей карты. Нажмите «Весь обзор».':
+ !inside?'Цели за пределами сохранённой зоны.':
+
+ r.occupied?'Цель в зоне. Для повтора освободите зону.':r.armed?'Подтверждаем вход.':'Дождитесь освобождения зоны.');
+ show('radarDetail',on&&online);
+ text('feed','Кадров '+r.frames+' · с целью '+(r.targetFrames??'—'));
+ text('loss','Обрывов '+((r.gaps||0)+(!radar&&r.frameMs>=500?1:0)));
+ linkInfo();
+ if(on&&!online)text('input','—');
+
+}
+function drawingMode(on){
+ drawing=on;drag=null;$('plot').classList.toggle('draw',on);
+ $('draw').setAttribute('aria-pressed',String(on));text('draw',on?'Отменить рисование':'Нарисовать зону');map();
+}
+$('scale').onclick=()=>{full=!full;text('scale',full?'По зоне':'Весь обзор');drawingMode(false)};
+$('draw').onclick=()=>drawingMode(!drawing);
+function coords(event){
+ const point=$('plot').createSVGPoint();point.x=event.clientX;point.y=event.clientY;
+ const v=point.matrixTransform($('plot').getScreenCTM().inverse());
+ const mm=n=>Math.min(range,Math.round(n*range/270/10)*10);
+ return {x:Math.max(-range,mm(v.x-318)),y:Math.max(0,mm(290-v.y))};
+}
+$('plot').onpointerdown=e=>{
+ if(!drawing||sending||!e.isPrimary)return;
+ $('plot').setPointerCapture(e.pointerId);drag=coords(e);
+};
+$('plot').onpointermove=e=>{
+ if(!drag||!e.isPrimary)return;
+ const p=coords(e);
+ for(const a of ['x','y']){
+  $(a+'min').value=Math.min(p[a],drag[a]);$(a+'max').value=Math.max(p[a],drag[a]);
+ }
+ change();
+};
+$('plot').onpointerup=$('plot').onpointercancel=e=>{if(drag&&e.isPrimary)drawingMode(false)};
+
+[1,2,3,4].forEach(n=>{
+ const b=document.createElement('button');b.className='write';b.dataset.scene=n;
+ b.textContent='Гобо '+n;
+ b.onclick=()=>post('set',{scene:n},'Выбрано гобо '+n+'.');
+ $('scenes').append(b);
+});
+for(const [k,title] of Object.entries(sliders)){
+ $('channels').insertAdjacentHTML('beforeend','<label>'+title+'<input type="range" min="0" max="255" id="r'+k+'"></label><input id="'+k+'" aria-label="'+title+' DMX" type="number" inputmode="numeric" min="0" max="255" required>');
+ $('r'+k).oninput=()=>{$(k).value=$('r'+k).value;edited.add(k);lock()};
+ $(k).oninput=()=>{$('r'+k).value=$(k).value;edited.add(k);lock()};
+}
+$('settingsLight').onsubmit=e=>{
+ e.preventDefault();if(!state.active||!edited.size)return;
+ post('set',Object.fromEntries([...edited].filter(k=>k in sliders).map(k=>[k,value(k)])),'Каналы DMX обновлены.');
+};
+$('standalone').onclick=()=>{
+ if(!canWrite()||state.configured)return;
+ const enable=!state.active;
+ const ask=enable?'Включить питание V+ и яркость 180/255?':'Отключить питание V+ и перейти к проверке с яркостью 0?';
+ if(confirm(ask+' Плата перезапустится.'))post('standalone',{enable},'Автономный режим изменён.',{},true);
+};
+function validHost(h){
+ if(!h||h.length>127)return false;
+ const a=h.split('.');
+ if(/^[\d.]+$/.test(h))return a.length===4&&a.every(n=>/^(0|[1-9]\d{0,2})$/.test(n)&&+n<=255);
+ return a.every(n=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(n));
+}
+$('credentials').onsubmit=e=>{
+ e.preventDefault();if(!canWrite())return;
+ const host=$('host').value.trim().toLowerCase();
+ if(!validHost(host))return notify('Укажите домен или IPv4 без схемы, порта и пути.',true);
+ if(!/^[a-f0-9]{64}$/.test($('token').value))return notify('Проверьте формат токена.',true);
+ if(!confirm('Сохранить сервер '+host+'? Включится питание V+, плата перезапустится. Для TLS будут применены публичные корневые сертификаты.'))return;
+ const token=$('token').value;clearPrivate();
+ post('network',{host,port:value('port'),phy:value('phy'),token},'Настройки сервера сохранены.',{},true);
+};
+$('reboot').onclick=()=>{
+ if(canWrite()&&confirm('Перезагрузить плату? Передача DMX кратковременно прервётся.'))post('reboot',{},'Плата перезапускается.',{},true);
+};
+$('upload').onsubmit=async e=>{
+ e.preventDefault();if(!canWrite())return;
+ const json=$('manifest').files[0],file=$('image').files[0];
+ let m;
+ try{
+  if(!json||json.size>4096||!file||file.size<1024||file.size>0x1e0000||/factory\.bin$/i.test(file.name))throw Error();
+  m=JSON.parse(await json.text());
+  if(!Number.isInteger(m.build)||m.build>2147483647||m.size!==file.size||typeof m.sha256!=='string'||!/^[a-f0-9]{64}$/.test(m.sha256)
+   ||typeof m.signature!=='string'||!/^(?:[a-f0-9]{2}){8,72}$/.test(m.signature)||Object.keys(m).length!==4||new Uint8Array(await file.slice(0,1).arrayBuffer())[0]!==233)throw Error();
+ }catch{notify('Проверьте манифест и соответствующий ему образ firmware.bin.',true);return}
+ if(!canWrite())return;
+ if(m.build<=state.build)return notify('Выберите сборку новее установленной.',true);
+ if(!confirm('Установить сборку '+m.build+' вместо '+state.build+'? Не выключайте питание. После записи плата перезапустится.'))return;
+ text('uploadNote','Передача образа… Не отключайте питание.');
+ await post('ota',file,'Файл передан. При работающих HTTP и DMX плата подтвердит сборку '+m.build+' примерно через 15 секунд после запуска.',{
+  'Content-Type':'application/octet-stream','X-Build':String(m.build),'X-Sha256':m.sha256,'X-Signature':m.signature
+ },true);text('uploadNote','');
+};
+function render(first){
+ const s=state;
+ $('connection').classList.remove('bad');text('online','На связи');
+ show('blocked',s.busy||s.pending);
+ text('blocked',s.pending?'Проверка сборки. Дождитесь подтверждения платы.':'Плата занята. Изменения временно недоступны.');
+ if(targetBuild&&!s.pending){
+  notify(s.build===targetBuild?'Сборка '+s.build+' подтверждена.':'Ожидаемая сборка не подтверждена. Установлена версия '+s.build+'.',s.build!==targetBuild);
+  targetBuild=0;
+ }
+ text('actual','На плате · '+types[s.mode]+' · '+(s.kind==='radar'?'радар':'контакт IO13')+' · '+s.cooldown+' мс');
+ text('currentScene','Сцена '+s.scene+' из 4');
+ text('inputLabel',s.kind==='radar'?'Радар':'Контакт IO13');
+ text('input',s.kind==='radar'?(s.radar.online?(s.link?.source==='ble'?'Bluetooth':s.link?.source==='uart'?'IO13':'На связи'):'Нет кадров'):(s.input?'Замкнут':'Разомкнут'));text('last',types[s.last]||'—');text('triggers',s.triggers);
+ if(!dirty&&!drag){
+  mode=s.mode;
+  const values={...s.zone,cooldown:s.cooldown,kind:s.kind};
+  for(const [k,v] of Object.entries(values))if($(k).value!==String(v))$(k).value=v;
+  modes();
+ }
+ map();
+ text('lightState','Сцена '+s.scene+' · яркость '+(s.active?s.dimmer:0)+' · зум '+s.zoom+' · фокус '+s.focus);
+ for(const b of list('[data-scene]'))b.setAttribute('aria-pressed',String(+b.dataset.scene===s.scene));
+ if(!s.active)edited.clear();
+ updateAngles(s,edited);
+ for(const k in sliders)if(!edited.has(k))$('r'+k).value=$(k).value=k==='dimmer'&&!s.active?0:s[k];
+ const power=s.active?'Питание V+ включено.':'Режим проверки. Яркость 0, доступна только смена сцены.';
+ text('powerInfo',power);text('powerText',s.active?'Включено питание V+. При отключении плата перезапустится.':'При включении подаётся питание V+ и яркость 180/255. Плата перезапустится.');
+ text('standalone',s.active?'Отключить автономный режим':'Включить автономный режим');show('powerCard',!s.configured);
+ text('deviceInfo','Сборка '+s.build+' · Ethernet '+s.ip+' · WSS '+(s.wss?'подключён':'отключён'));
+ if(first){
+  $('peer').value=s.link?.peer||'HLK-LD2450_9CA4';lock();
+  $('host').value=s.host||'';$('port').value=s.port;$('phy').value=s.phy;
+ }
+ text('build','Z102 · v'+s.build+' · '+Math.floor(s.uptime/60)+' мин');
+ text('dmx','DMX · '+s.frames+' кадров');
+}
+poll();
+</script>
+</body></html>

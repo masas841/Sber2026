@@ -1,0 +1,37 @@
+[Unit]
+Description=OMStudio Z102 Moscow operator and WSS
+After=network.target
+StartLimitIntervalSec=180
+StartLimitBurst=8
+
+[Service]
+Type=simple
+User=omz102
+Group=omz102
+UMask=0077
+WorkingDirectory=/opt/omstudio-z102/app
+StateDirectory=omstudio-z102
+StateDirectoryMode=0700
+Environment=Z102_STATE=/var/lib/omstudio-z102
+ExecStart=/opt/omstudio-z102/venv/bin/python -B -u server.py --env /etc/omstudio-z102/server.env
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+LimitCORE=0
+LogRateLimitIntervalSec=60
+LogRateLimitBurst=12
+MemoryMax=192M
+TasksMax=24
+
+[Install]
+WantedBy=multi-user.target

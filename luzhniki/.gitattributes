@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+# Preserve the exact HTML bytes in the v14 embedded gzip.
+Z102/firmware/web/index.html -text whitespace=cr-at-eol
+*.stp binary

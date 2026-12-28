@@ -1,0 +1,54 @@
+{
+  "01_body": {
+    "watertight": true,
+    "winding": true,
+    "shells": 1,
+    "volume_cm3": 67.257,
+    "bounds_mm": [
+      56.0,
+      89.0,
+      32.3
+    ],
+    "faces": 41336,
+    "volume_error_pct": 0.0224
+  },
+  "02_monolithic_cover": {
+    "watertight": true,
+    "winding": true,
+    "shells": 1,
+    "volume_cm3": 22.692,
+    "bounds_mm": [
+      56.0,
+      80.0,
+      17.3
+    ],
+    "faces": 40204,
+    "volume_error_pct": 0.0006
+  },
+  "03_radar_partition": {
+    "watertight": true,
+    "winding": true,
+    "shells": 1,
+    "volume_cm3": 13.732,
+    "bounds_mm": [
+      56.0,
+      80.0,
+      9.2
+    ],
+    "faces": 12636,
+    "volume_error_pct": 0.0006
+  },
+  "09_test": {
+    "watertight": true,
+    "winding": true,
+    "shells": 1,
+    "volume_cm3": 33.406,
+    "bounds_mm": [
+      56.0,
+      41.0,
+      32.3
+    ],
+    "faces": 18470,
+    "volume_error_pct": 0.0178
+  }
+}
