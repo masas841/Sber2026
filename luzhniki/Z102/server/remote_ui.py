@@ -9,7 +9,7 @@ from collections import OrderedDict, deque
 from pathlib import Path
 
 from aiohttp import web, ClientSession, ClientTimeout
-from control import Failure, MAX_IMAGE, check_image, decode, valid_fields, valid_input, valid_mode
+from control import Failure, MAX_IMAGE, check_image, decode, valid_fields, valid_input, valid_mode, valid_white
 
 BASE = "/z102/"
 PAGE = Path(__file__).with_name("console.html").read_text(encoding="utf-8")
@@ -102,6 +102,12 @@ class Monitor:
             self.record("DMX · "+", ".join(f"угол гобо {k[-1]} {v}°" if k.startswith("angle")
                         else f"цвет гобо {k[-1]} {v or 'белый'}" if k.startswith("color")
                         else f"{channels[k]} {v}" for k,v in fields.items()))
+        elif op=="white":
+            if fields["action"]=="stop":
+                self.record("Тест белого света остановлен")
+            else:
+                name="Белый свет на 2 минуты" if fields["action"]=="start" else "Белый свет"
+                self.record(f"{name} · яркость {fields['dimmer']}, зум {fields['zoom']}, фокус {fields['focus']}")
         elif op in ("input","mode"):
             s=fields["settings"] if op=="input" else fields
             mode={"all":"Все источники","sensor":"Датчик","camera":"Камера","qr":"QR"}[s["mode"]]
@@ -270,7 +276,7 @@ def install(app,ctrl,gate,source):
                 "journal_ok":monitor.storage_ok,
                 "events":list(monitor.history) if req.headers.get("X-Log")=="1" else []})
         if not gate.allow("actions",sid,40):return fail("limited",429)
-        if op not in ("input","set","mode","reboot","ota"):return fail("unknown",404)
+        if op not in ("input","set","mode","reboot","ota","white"):return fail("unknown",404)
         if ctrl.busy:return fail("busy",409)
         if not ctrl.online:return fail("offline",503)
         try:
@@ -286,6 +292,7 @@ def install(app,ctrl,gate,source):
                     return fail("invalid",400)
                 fields=decode(await asyncio.wait_for(req.read(),5))
                 if (op=="set" and not valid_fields(fields) or op=="mode" and not valid_mode(fields)
+                        or op=="white" and not valid_white(fields)
                         or op=="reboot" and fields or op=="input" and not valid_input(fields)):
                     return fail("invalid",400)
                 if op=="input":fields={"settings":fields}

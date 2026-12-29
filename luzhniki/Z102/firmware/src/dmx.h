@@ -25,5 +25,5 @@ static_assert(sizeof(Light)==4 && sizeof(Alignment)==8,"NVS layout");
 // Call once during setup. Scenes are numbered 1..4.
 bool dmxBegin(Light value, const Alignment& alignment);
 // True only after the UART has sent the requested frame. No fixture feedback.
-bool dmxApply(Light value, const Alignment& alignment);
+bool dmxApply(Light value, const Alignment& alignment, bool white=false);
 uint32_t dmxFrames();

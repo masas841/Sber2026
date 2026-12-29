@@ -17,12 +17,12 @@ SHOTS = Path(os.getenv("Z102_WEB_SHOTS", tempfile.gettempdir()))
 TEST_PIN = "08461235"
 TOKEN = "fe" * 32
 IMAGE = b"\xe9" + bytes(1535)
-MANIFEST = dict(build=16, size=len(IMAGE), sha256=hashlib.sha256(IMAGE).hexdigest(),
+MANIFEST = dict(build=17, size=len(IMAGE), sha256=hashlib.sha256(IMAGE).hexdigest(),
                 signature="ab" * 70)
 
 
 def initial():
-    return dict(build=15, color1=0,color2=1,color3=2,color4=5, angle1=0, angle2=90, angle3=180, angle4=270, scene=1, dimmer=0, zoom=128, focus=128, mode="sensor", cooldown=3000,
+    return dict(build=16, whiteSec=0, color1=0,color2=1,color3=2,color4=5, angle1=0, angle2=90, angle3=180, angle4=270, scene=1, dimmer=0, zoom=128, focus=128, mode="sensor", cooldown=3000,
                 uartBytes=66300,uartErr=2,uartOver=1,uartBad=7,uartGaps=5,uartMaxMs=743,
                 netAttempts=4,wssFails=1,wssDrops=2,wssLast="heartbeat_timeout",
                 kind="radar", input=False, triggers=42, last="sensor", active=False, configured=False,
@@ -267,6 +267,14 @@ async def run_case(browser, board, origin, width, height):
         await node('[data-page="light"]').click()
         await expect(node("#dimmer")).to_have_value("180")
         await shot("light")
+        board.data.update(whiteSec=82,busy=True)
+        await expect(node("#blocked")).to_contain_text("Белый свет · 82 с")
+        await expect(node("#currentScene")).to_have_text("Белый свет")
+        await expect(node("#lightState")).to_contain_text("Без гобо")
+        await expect(node("#dimmer")).to_be_disabled()
+        await expect(node('[data-scene="3"]')).to_be_disabled()
+        board.data.update(whiteSec=0,busy=False)
+        await expect(node("#dimmer")).to_be_enabled()
         await node("#angle3").fill("181")
         count=len(board.calls)
         await node('[data-preview="3"]').click()
@@ -317,15 +325,15 @@ async def run_case(browser, board, origin, width, height):
         assert board.calls[-1] == ("network", dict(host="unit.test", port=17443, phy=0))
         await expect(node("#powerCard")).to_be_hidden()
         await node("#image").set_input_files(dict(name="firmware.bin", mimeType="application/octet-stream", buffer=IMAGE))
-        for build in (15, 16):
+        for build in (16, 17):
             manifest = dict(MANIFEST, build=build)
             await node("#manifest").set_input_files(dict(name="manifest.json", mimeType="application/json",
                                                         buffer=json.dumps(manifest).encode()))
             await node("#ota").click()
-            if build == 15:
+            if build == 16:
                 await expect(node("#notice")).to_contain_text("новее")
         await reconnect()
-        await expect(node("#build")).to_contain_text("v16")
+        await expect(node("#build")).to_contain_text("v17")
         assert board.calls[-1] == ("ota", {})
         await node("#reboot").click()
         await reconnect()

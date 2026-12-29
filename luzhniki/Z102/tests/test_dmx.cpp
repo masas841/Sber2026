@@ -34,6 +34,9 @@ int main() {
         if(c<=5){
             assert(frame.slot[4]==(c?8*c+3:0) && frame.slot[4]<48 && frame.slot[5]==0);
             assert(frame.slot[6]==gobo[n-1]&&frame.slot[7]==wheel.slot[n-1]&&frame.slot[14]==0);
+            assert(encodeFrame({uint8_t(n),32,31,209},wheel,frame,true));
+            uint8_t white[33]={0,32,0,0,0,0,0,0,0,0,0,31,209};
+            assert(std::memcmp(white,frame.slot,sizeof(white))==0);
         }
     }
     puts("PASS E2 STANDARD: all 24 fixed filter / gobo combinations, reject 6..255, angles, optics, no reset");

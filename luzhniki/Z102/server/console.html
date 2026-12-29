@@ -17,6 +17,9 @@ header{background:var(--ink);color:white}.wrap{width:min(1160px,92%);margin:auto
 .brand{font-size:19px;letter-spacing:-.055em;font-weight:680;display:inline-flex;align-items:center;gap:10px}.brand svg{width:32px;height:32px}.bar button{background:transparent;border-color:#62827a;color:white;min-height:40px;padding:6px 12px}
 header small{color:#c6e2d9}main{padding:30px 0 50px}.panel{background:white;border:1px solid var(--line);border-radius:20px;padding:23px;min-width:0}
 .grid{display:grid;gap:18px;grid-template-columns:1.65fr 1fr;align-items:start}.twos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.optics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.optics input{padding-inline:8px}#whitePanel.running{border-color:#d49a36;background:#fffdf7}
+#whiteStop{background:var(--ink);color:white}#whiteStop:hover:enabled{background:var(--red)}
 .stack{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}fieldset{border:0;min-width:0;padding:0;margin:0}fieldset:disabled input,fieldset:disabled select{background:#f5f7f5}
 .badge{display:inline-block;border-radius:40px;font-weight:600;font-size:13px;line-height:1.4;padding:6px 12px;background:var(--mint);color:var(--green)}.warn{background:#fff0cf;color:#784400}.meta{margin-top:6px}
 nav{display:flex;gap:4px;background:#e0eae4;border-radius:14px;padding:4px;width:fit-content;margin:22px 0 18px}
@@ -95,7 +98,23 @@ nav button{background:transparent;min-height:41px;border:0;padding:8px 18px;colo
 <div><dt>Смены канала</dt><dd id="switches">—</dd></div><div><dt>Разрывы потока</dt><dd id="gaps">—</dd></div></dl></article>
 </div></div>
 <div class="grid" id="light" hidden>
-<div class="stack"><article class="panel stack"><h2>Свет по DMX</h2><form id="dmx"><fieldset id="dmxfields" disabled class="stack"><div class="twos">
+<div class="stack">
+<article class="panel stack" id="whitePanel" hidden>
+<div class="row"><h2>Белый свет без гобо</h2><span class="badge" id="whiteTime">Тест · 2 мин</span></div>
+<p class="hint" id="whiteHint">На 2 минуты датчик перестанет менять сцену. Затем плата вернёт гобо 1 и рабочие настройки даже без связи с пультом.</p>
+<form id="whiteForm"><fieldset class="stack" id="whiteFields" disabled>
+<div class="optics">
+<label>Яркость<input id="wd" type="number" min="1" max="255" required></label>
+<label>Зум<input id="wz" type="number" min="0" max="255" required></label>
+<label>Фокус<input id="wf" type="number" min="0" max="255" required></label>
+</div>
+<div class="actions">
+<button type="button" id="whiteStop" hidden>Завершить тест</button>
+<button class="cta" id="whiteSubmit">Включить на 2 минуты</button>
+</div>
+</fieldset></form>
+</article>
+<article class="panel stack"><h2>Свет по DMX</h2><form id="dmx"><fieldset id="dmxfields" disabled class="stack"><div class="twos">
 <label>Сцена<select id="scene"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
 <label>Яркость<input id="dimmer" type="number" min="0" max="255" required></label>
 <label>Зум<input id="zoom" type="number" min="0" max="255" required></label><label>Фокус<input id="focus" type="number" min="0" max="255" required></label></div>
@@ -130,7 +149,9 @@ nav button{background:transparent;min-height:41px;border:0;padding:8px 18px;colo
 'use strict';
 const $=id=>document.getElementById(id), put=(id,v)=>{const s=String(v??'—');if($(id).textContent!==s)$(id).textContent=s};
 const coord=['xmin','xmax','ymin','ymax'], lights=['scene','dimmer','zoom','focus'], rules=['mode','cooldown','kind'];
+const optics=['wd','wz','wf'];
 const errors={invalid_key:'Проверьте ключ оператора.',limited:'Много запросов. Подождите минуту.',login:'Войдите заново.',busy:'Контроллер выполняет команду.',invalid:'Проверьте введённые значения.',offline:'Плата вне сети.',unsupported:'Для этой команды нужна новая прошивка.',state_mismatch:'Плата сообщила другие параметры. Проверьте значения.',invalid_signature:'Подпись не прошла проверку. Проверьте оба файла.',build_not_newer:'Версия должна быть новее установленной.',rejected:'Плата отклонила команду.',awaiting_status:'Ожидаем подтверждение состояния.',no_ack:'Ответа нет. Перед повтором проверьте состояние.',disconnected:'Связь прервалась. Проверьте состояние платы.'};
+errors.white_active='Сначала завершите тест белого света.';
 let sid='', timer, pending=false, generation=0, S={},D={},R,seen=false,live=false,editable=false,dirty=new Set(),drawing=false,start,notice,eventsJSON='',expected=0;
 const stamp=t=>new Date(t*1000).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const val=id=>$(id).valueAsNumber, meter=mm=>Number((mm/1000).toFixed(3)).toLocaleString('ru-RU');
@@ -254,23 +275,46 @@ function updateAngles(data,changes){
  }
 }
 makeAngles(dirty,fields=>send('set',fields,Object.keys(fields)),()=>updateAngles(D,dirty));
+function showWhite(fresh){
+ const on=!!D.whiteSec, sec=D.whiteSec||0;
+ const time=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+ $('whitePanel').hidden=!(D.build>=16);
+ $('whitePanel').classList.toggle('running',on);
+ $('whiteTime').classList.toggle('warn',on);
+ put('whiteTime',!on?'Тест · 2 мин':fresh?'Осталось '+time:'Ждём данные платы');
+ put('whiteHint',on?'Датчик не меняет сцену. Регулировки действуют только до конца теста и не продлевают его.':
+  'На 2 минуты датчик перестанет менять сцену. Затем плата вернёт гобо 1 и рабочие настройки даже без связи с пультом.');
+ $('whiteFields').disabled=!editable;
+ $('whiteStop').hidden=!on;
+ $('wd').min=on?'0':'1';
+ put('whiteSubmit',on?'Применить к тесту':'Включить на 2 минуты');
+ $('whiteSubmit').disabled=!fresh||on&&!optics.some(k=>dirty.has(k));
+ const values=[on?D.dimmer:32,D.zoom,D.focus];
+ optics.forEach((k,i)=>{if(!dirty.has(k)&&$(k).value!==String(values[i]??''))$(k).value=values[i]??''});
+ put('sceneNow',on?(fresh?'Белый '+time:'Белый'):D.scene?D.scene+' / 4':null);
+}
+for(const k of optics)$(k).oninput=()=>{dirty.add(k);$('whiteSubmit').disabled=S.age_ms>2200};
 function render(){
+ const wasTesting=!!D.whiteSec;
  D=S.device||{};R=D.radar;
+ if(wasTesting!==!!D.whiteSec)optics.forEach(k=>dirty.delete(k));
  const connected=!!S.online, fresh=connected&&S.age_ms<=2200, ready=fresh&&R?.online;
  editable=connected&&!pending&&!D.pending&&!S.busy&&!S.awaiting_refresh;
- $('dmxfields').disabled=$('otafields').disabled=!editable;$('rulefields').disabled=!editable||!D.mode;
- $('zonefields').disabled=$('draw').disabled=!editable||!R;
+ const normal=editable&&!D.whiteSec;
+ showWhite(fresh);
+ $('dmxfields').disabled=$('otafields').disabled=!normal;$('rulefields').disabled=!normal||!D.mode;
+ $('zonefields').disabled=$('draw').disabled=!normal||!R;
  if($('draw').disabled&&drawing)setDraw(false);
  $('kindlabel').hidden=!R;
  $('mode').parentElement.hidden=D.build>=14;
  if(D.build>=14){$('mode').value='sensor';dirty.delete('mode')}
  $('tiltPanel').hidden=D.angle1==null;
- $('tiltBox').disabled=!editable||D.angle1==null;
+ $('tiltBox').disabled=!normal||D.angle1==null;
  updateAngles(D,dirty);
  put('health',!live?'Нет связи с пультом':!connected?'Плата вне сети':D.pending?'Проверка обновления':S.busy||pending?'Выполнение команды':S.awaiting_refresh?'Ожидаем плату':S.incidents?.length?'Требует внимания':'На связи');
  $('health').classList.toggle('warn',!connected||!!D.pending||!!S.incidents?.length);
  put('stamp',!live?'Проверяем подключение к серверу…':connected?'Прошивка v'+D.build+' · '+stamp(S.last_at)+' МСК':S.last_at?'Последний отчёт '+stamp(S.last_at)+' МСК':'Сервер работает. Ожидаем первое подключение Z102 по Ethernet.');
- put('count',ready?R.targets.length:null);put('link',fresh?({ble:'BLE',uart:'UART'})[R?.link]:null);put('hits',D.triggers);put('sceneNow',D.scene?D.scene+' / 4':null);
+ put('count',ready?R.targets.length:null);put('link',fresh?({ble:'BLE',uart:'UART'})[R?.link]:null);put('hits',D.triggers);
  put('area',!connected?'Нет данных':!R?'Нужна v10':R.kind!=='radar'?'Контакт':!fresh?'Ожидаем кадр':!R.online?'Нет потока':R.occupied?'Зона занята':R.armed?'Зона свободна':'Ожидаем выхода');
  $('area').classList.toggle('warn',!ready);
  put('maphint',drawing?'Проведите от угла до угла. Esc завершит выбор.':!connected?'Точки появятся после подключения радара.':!R?'Доступны свет и режим. Обновите плату в разделе «Сервис».':R.kind!=='radar'?'Включён режим сухого контакта.':!fresh?'Ожидаем свежие координаты…':!R.online?'Проверьте питание и связь с радаром.':'Шкала в метрах. Датчик внизу по центру.');
@@ -318,7 +362,7 @@ async function poll(){
  render();timer=setTimeout(poll,document.hidden?10000:S.online&&S.device.radar?460:1800)
 }
 async function send(op,data,keys=[],manifest){
- if(!editable||pending)return;
+ if(!editable||pending||D.whiteSec&&op!=='white')return;
  const cur=++generation;clearTimeout(timer);pending=true;render();note(op==='ota'?'Передача прошивки. Не отключайте питание.':'Ждём подтверждения от Z102…');
  try{
  await api(op,data,manifest);if(cur!==generation)return;
@@ -332,6 +376,14 @@ async function send(op,data,keys=[],manifest){
 $('zoneform').onsubmit=e=>{
  e.preventDefault();if(R&&valid(zone())&&!$('savezone').disabled)send('input',{kind:R.kind,mode:D.mode,cooldown:D.cooldown,zone:zone()},coord)
 };
+$('whiteForm').onsubmit=e=>{
+ e.preventDefault();
+ if($('whiteSubmit').disabled||!editable||!(D.build>=16))return;
+ const action=D.whiteSec?'adjust':'start',dimmer=val('wd'),zoom=val('wz'),focus=val('wf');
+ if(action==='start'&&!confirm('Включить белый свет без гобо на 2 минуты? Яркость '+dimmer+' из 255, зум '+zoom+', фокус '+focus+'.'))return;
+ send('white',{action,dimmer,zoom,focus},optics)
+};
+$('whiteStop').onclick=()=>{if(D.whiteSec)send('white',{action:'stop'},optics)};
 $('dmx').onsubmit=e=>{
  e.preventDefault();const fields=Object.fromEntries(lights.filter(k=>dirty.has(k)).map(k=>[k,Number($(k).value)]));
  if(Object.keys(fields).length)send('set',fields,lights)

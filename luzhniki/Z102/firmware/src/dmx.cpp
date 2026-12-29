@@ -5,16 +5,18 @@ struct DmxFrame {
     uint8_t slot[33];
 };
 
-static bool encodeFrame(Light value, const Alignment& alignment, DmxFrame &frame) {
+static bool encodeFrame(Light value, const Alignment& alignment, DmxFrame &frame, bool white=false) {
     static constexpr uint8_t gobo[] = {17, 31, 45, 59};
     if (value.scene < 1 || value.scene > sizeof(gobo) || !alignment.valid()) return false;
     frame = {};  // Includes strobe, rotation, effects and control/reset.
     frame.slot[1] = value.dimmer;
-    // E2 STANDARD CH4 0..47 only. CH5 remains zero.
-    const uint8_t filter=alignment.color[value.scene-1];
-    frame.slot[4]=filter ? uint8_t(8*filter+3) : 0;
-    frame.slot[6] = gobo[value.scene - 1];
-    frame.slot[7] = alignment.slot[value.scene - 1];
+    // Open beam uses CH4=0 and CH6=0. Never interpret it as a fifth preset.
+    if (!white) {
+        const uint8_t filter=alignment.color[value.scene-1];
+        frame.slot[4]=filter ? uint8_t(8*filter+3) : 0;
+        frame.slot[6] = gobo[value.scene - 1];
+        frame.slot[7] = alignment.slot[value.scene - 1];
+    }
     frame.slot[11] = value.zoom;
     frame.slot[12] = value.focus;
     // CH13 fine focus and CH14 reset/control remain zero.
@@ -120,10 +122,10 @@ bool dmxBegin(Light value, const Alignment& alignment) {
     return false;
 }
 
-bool dmxApply(Light value, const Alignment& alignment) {
+bool dmxApply(Light value, const Alignment& alignment, bool white) {
     Request req{};
     req.started = xTaskGetTickCount();
-    if (!submitLock || !encodeFrame(value, alignment, req.frame) ||
+    if (!submitLock || !encodeFrame(value, alignment, req.frame, white) ||
         xSemaphoreTake(submitLock, budget) != pdTRUE) return false;
     req.id = ++sequence;
     bool sent = false;

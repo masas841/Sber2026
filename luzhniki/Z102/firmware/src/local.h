@@ -159,7 +159,7 @@ static esp_err_t report(httpd_req_t* r){
     const auto& u=s.link.uart;
     const int prefix=snprintf(storage->json,sizeof storage->json,
         R"({"build":%u,"scene":%u,"dimmer":%u,"zoom":%u,"focus":%u,"mode":"%s","cooldown":%u,)"
-        R"("angle1":%u,"angle2":%u,"angle3":%u,"angle4":%u,)"
+        R"("whiteSec":%u,"angle1":%u,"angle2":%u,"angle3":%u,"angle4":%u,)"
         R"("color1":%u,"color2":%u,"color3":%u,"color4":%u,)"
         R"("kind":"%s","input":%s,"triggers":%u,"last":"%s","active":%s,"configured":%s,)"
         R"("ip":"%s","wss":%s,"host":"%s","port":%u,"phy":%u,"frames":%u,"uptime":%u,"busy":%s,"pending":%s,)"
@@ -172,11 +172,11 @@ static esp_err_t report(httpd_req_t* r){
         R"("radar":{"online":%s,"armed":%s,"occupied":%s,"frames":%u,"targets":[%s],)"
         R"("frameMs":%d,"seenMs":%d,"targetFrames":%u,"gaps":%u,"trail":[)",
         BUILD_ID,s.light.scene,s.light.dimmer,s.light.zoom,s.light.focus,trigger::name(s.rule.mode),unsigned(s.rule.cooldown),
-        s.angles.angleDeg(0),s.angles.angleDeg(1),s.angles.angleDeg(2),s.angles.angleDeg(3),
+        s.whiteSec,s.angles.angleDeg(0),s.angles.angleDeg(1),s.angles.angleDeg(2),s.angles.angleDeg(3),
         s.angles.color[0],s.angles.color[1],s.angles.color[2],s.angles.color[3],
         s.settings.useRadar?"radar":"contact",tf(s.closed),unsigned(s.count),trigger::name(s.last),tf(s.enabled),tf(configured),
         configured?ETH.localIP().toString().c_str():"0.0.0.0",tf(connected),configured?cfg.host:"",cfg.port,cfg.address,
-        unsigned(dmxFrames()),unsigned(millis()/1000),tf(owned.load()),tf(pending.load()),
+        unsigned(dmxFrames()),unsigned(millis()/1000),tf(owned.load()||s.whiteSec),tf(pending.load()),
         netStats.step.load(),netStats.attempts.load(),unsigned(ESP.getFreeHeap()),unsigned(ESP.getMaxAllocHeap()),
         netStats.failures.load(),netStats.drops.load(),netStats.lastError.load(),netStats.welcomeAge(connected,millis()),
         unsigned(u.bytes),unsigned(u.broken),unsigned(u.errors),unsigned(u.overruns),unsigned(u.gaps),unsigned(u.maxGapMs),
@@ -246,7 +246,7 @@ static esp_err_t handle(httpd_req_t* r){
     if(!auth&&!user)return reply(r,401,"login");
     const bool logout=!strcmp(op,"logout");
     Guard guard(!auth&&!logout);
-    if(!auth&&!logout&&(!guard.ok||pending.load()))return reply(r,409,"busy");
+    if(!auth&&!logout&&(!guard.ok||pending.load()||control::whiteActive()))return reply(r,409,"busy");
     if(!strcmp(op,"ota"))return upload(r);
     char body[600];
     if(!r->content_len || r->content_len>=sizeof body || !header(r,"Content-Type",type)||

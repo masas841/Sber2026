@@ -376,7 +376,7 @@ function canWrite(){return !!state&&online&&!state.busy&&!state.pending&&!sendin
 function lock(){
  const blocked=!canWrite();
  for(const b of list('.write'))b.disabled=blocked;
- for(const el of list('#settingsLight input'))el.disabled=!state?.active||sending;
+ for(const el of list('#settingsLight input'))el.disabled=!state?.active||blocked;
  $('tiltBox').disabled=blocked||!state?.active||state?.angle1==null;
  $('applyLight').disabled=blocked||!state?.active||!Object.keys(sliders).some(k=>edited.has(k));
  $('saveMode').disabled=blocked||!dirty||!validZone();
@@ -692,13 +692,13 @@ function render(first){
  const s=state;
  $('connection').classList.remove('bad');text('online','На связи');
  show('blocked',s.busy||s.pending);
- text('blocked',s.pending?'Проверка сборки. Дождитесь подтверждения платы.':'Плата занята. Изменения временно недоступны.');
+ text('blocked',s.whiteSec?'Белый свет · '+s.whiteSec+' с. Датчик временно не меняет сцену.':s.pending?'Проверка сборки. Дождитесь подтверждения платы.':'Плата занята. Изменения временно недоступны.');
  if(targetBuild&&!s.pending){
   notify(s.build===targetBuild?'Сборка '+s.build+' подтверждена.':'Ожидаемая сборка не подтверждена. Установлена версия '+s.build+'.',s.build!==targetBuild);
   targetBuild=0;
  }
  text('actual','На плате · '+types[s.mode]+' · '+(s.kind==='radar'?'радар':'контакт IO13')+' · '+s.cooldown+' мс');
- text('currentScene','Сцена '+s.scene+' из 4');
+ text('currentScene',s.whiteSec?'Белый свет':'Сцена '+s.scene+' из 4');
  text('inputLabel',s.kind==='radar'?'Радар':'Контакт IO13');
  text('input',s.kind==='radar'?(s.radar.online?(s.link?.source==='ble'?'Bluetooth':s.link?.source==='uart'?'IO13':'На связи'):'Нет кадров'):(s.input?'Замкнут':'Разомкнут'));text('last',types[s.last]||'—');text('triggers',s.triggers);
  if(!dirty&&!drag){
@@ -708,8 +708,8 @@ function render(first){
   modes();
  }
  map();
- text('lightState','Сцена '+s.scene+' · яркость '+(s.active?s.dimmer:0)+' · зум '+s.zoom+' · фокус '+s.focus);
- for(const b of list('[data-scene]'))b.setAttribute('aria-pressed',String(+b.dataset.scene===s.scene));
+ text('lightState',(s.whiteSec?'Без гобо':'Сцена '+s.scene)+' · яркость '+(s.active?s.dimmer:0)+' · зум '+s.zoom+' · фокус '+s.focus);
+ for(const b of list('[data-scene]'))b.setAttribute('aria-pressed',String(!s.whiteSec&&+b.dataset.scene===s.scene));
  if(!s.active)edited.clear();
  updateAngles(s,edited);
  for(const k in sliders)if(!edited.has(k))$('r'+k).value=$(k).value=k==='dimmer'&&!s.active?0:s[k];

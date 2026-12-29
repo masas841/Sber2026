@@ -55,7 +55,7 @@ namespace reserve{
 }
 DmxFrame packet{};
 bool dmxBegin(Light l,const Alignment& a){return encodeFrame(l,a,packet);}
-bool dmxApply(Light l,const Alignment& a){return !dmxFail&&encodeFrame(l,a,packet);}
+bool dmxApply(Light l,const Alignment& a,bool white){return !dmxFail&&encodeFrame(l,a,packet,white);}
 void sample(uint32_t time,int targetCount=0,radar::Path source=radar::Path::Wire){
     using namespace control;
     clockNow=time;
@@ -66,6 +66,10 @@ void sample(uint32_t time,int targetCount=0,radar::Path source=radar::Path::Wire
     }
     if(source!=radar::Path::None)consume(bytes,30,time,source);
     serviceVisit(Source::Sensor,tracker.occupied(),tracker.frameAge(time),time);
+    if(whiteActive()){
+        assert(packet.slot[4]==0&&packet.slot[6]==0&&packet.slot[7]==0&&packet.slot[14]==0);
+        return;
+    }
     assert(packet.slot[4]==(alignment.color[light.scene-1]?8*alignment.color[light.scene-1]+3:0)&&packet.slot[5]==0&&packet.slot[14]==0);
     assert(packet.slot[6]==17+14*(light.scene-1)&&packet.slot[7]==alignment.slot[light.scene-1]);
 }
@@ -110,6 +114,46 @@ int main(){
     sample(6000,1);sample(6100,1);assert(light.scene>=2&&events.count==4);
     for(unsigned t=6200;t<=6700;t+=100)sample(t);
     assert(!dirty&&light.scene==1&&events.count==4);
+    const Light test{1,32,80,140}, adjusted{1,225,17,211};
+    assert(whiteCommand("adjust",test)&&whiteCommand("start",{1,0,12,11}));
+    pause(true);assert(whiteCommand("start",test));pause(false);
+    for(unsigned t=7000;t<=7600;t+=100)sample(t);
+    sample(7700,1);sample(7800,1);assert(light.scene!=1&&events.count==5);
+    assert(!whiteCommand("start",test)&&snapshot().whiteSec==120);
+    assert(!whiteCommand("stop")&&!whiteActive()&&light.scene==1&&packet.slot[6]==17);
+    sample(7900,1);assert(light.scene==1&&events.count==5);
+    assert(!whiteCommand("stop")&&!dirty);
+    const Light normal{1,0,91,104};
+    assert(!apply(normal)&&dirty);
+    resetInput();
+    const uint32_t startTime=UINT32_MAX-70000;
+    clockNow=startTime;
+    assert(!whiteCommand("start",test)&&whiteActive());
+    assert(snapshot().whiteSec==120&&snapshot().light.dimmer==32&&light.dimmer==0);
+    assert(whiteCommand("start",adjusted)&&apply(old)&&setRule(r)&&fire(Source::Sensor));
+    for(unsigned i=0;i<=600;i+=100)sample(startTime+i);
+    sample(startTime+700,1);sample(startTime+800,1);
+    assert(snapshot().online&&tracker.occupied()&&events.count==5&&!visit.pending);
+    clockNow=startTime+60000;
+    assert(!whiteCommand("adjust",adjusted)&&snapshot().whiteSec==60);
+    assert(packet.slot[1]==225&&packet.slot[11]==17&&packet.slot[12]==211);
+    flush(true);
+    assert(!dirty&&!memcmp(prefs["light"].data(),&normal,sizeof normal));
+    sample(startTime+119999,0,radar::Path::None);assert(snapshot().whiteSec==1);
+    clockNow=startTime+120000;
+    assert(whiteCommand("adjust",test));
+    sample(clockNow,0,radar::Path::None);
+    assert(!whiteActive()&&!snapshot().whiteSec&&!visit.pending&&events.count==5);
+    assert(packet.slot[1]==0&&packet.slot[4]==27&&packet.slot[6]==17&&packet.slot[7]==5);
+    assert(packet.slot[11]==91&&packet.slot[12]==104&&!dirty);
+    assert(!whiteCommand("start",test));
+    dmxFail=true;
+    assert(whiteCommand("stop")&&whiteActive()&&whiteCommand("adjust",test));
+    dmxFail=false;sample(clockNow+10);assert(!whiteActive()&&packet.slot[6]==17);
+    for(unsigned i=0;i<8;i++)sample(clockNow+100);
+    sample(clockNow+100,1);sample(clockNow+100,1);
+    assert(events.count==6&&light.scene>1);
+    puts("PASS white test: isolated DMX, RAM only, stop, 120000 ms across wrap, no extension, UART retry, radar re-entry");
     for(int prev=0;prev<=4;prev++){
         trigger::Visit v;v.previous=uint8_t(prev);int mask=0;
         for(int i=0;i<12;i++){

@@ -46,6 +46,15 @@ def valid_fields(fields):
          (k in COLORS and 0<=v<=5) or (k in ANGLES and 0<=v<=360 and v%3==0)) for k,v in fields.items())
 
 
+def valid_white(fields):
+    if type(fields) is not dict:return False
+    if fields.get("action")=="stop":return len(fields)==1
+    return (set(fields)=={"action","dimmer","zoom","focus"}
+            and fields["action"] in ("start","adjust")
+            and all(type(fields[k]) is int and 0<=fields[k]<=255 for k in ("dimmer","zoom","focus"))
+            and (fields["action"]=="adjust" or fields["dimmer"]>0))
+
+
 def valid_mode(fields):
     return (set(fields) == {"mode", "cooldown"} and fields["mode"] in MODES
             and type(fields["cooldown"]) is int and 1000 <= fields["cooldown"] <= 60000)
@@ -101,6 +110,10 @@ def snapshot(data, build):
             raise ValueError("invalid trigger state")
         values.update(mode)
         values.update({k: data[k] for k in ("triggers", "last", "input")})
+    if build>=16:
+        seconds=data.get("whiteSec")
+        if type(seconds) is not int or not 0<=seconds<=120:raise ValueError("invalid white timer")
+        values["whiteSec"]=seconds
     if build>=14:
         colors={k:data.get(k) for k in COLORS}
         if not valid_fields(colors):raise ValueError("invalid gobo colors")
@@ -263,6 +276,14 @@ class Controller:
         if op == "ota" and fields["build"] <= self.state["build"]:
             raise Failure("build_not_newer")
         build = self.state["build"]
+        testing = bool(self.state.get("whiteSec"))
+        if op=="white":
+            if build<16:raise Failure("unsupported")
+            if not valid_white(fields):raise Failure("invalid",400)
+            if (fields["action"]=="start" and testing) or (fields["action"]=="adjust" and not testing):
+                raise Failure("awaiting_status")
+        elif testing:
+            raise Failure("white_active")
         if op=="set" and build<14 and any(k in COLORS for k in fields):
             raise Failure("unsupported")
         if build>=14 and (op=="trigger" or (op=="mode" and fields.get("mode")!="sensor")
@@ -315,12 +336,12 @@ class Controller:
                 raise Failure("bad_ack", 502)
             # A local edge can win the race with a network trigger. A rejection
             # may report the new scene and cooldown before the next heartbeat.
-            if (not reply["ok"] and build >= 4 and op in ("set", "mode", "trigger")
+            if (not reply["ok"] and build >= 4 and op in ("set", "mode", "trigger", "white")
                     and self.ws is ws and self.state is self.reply_state):
                 with suppress(ValueError):
                     self.remember(snapshot(reply, build))
             if reply["ok"]:
-                if op in ("set", "mode", "trigger", "input"):
+                if op in ("set", "mode", "trigger", "input", "white"):
                     try:
                         actual = snapshot(reply, build)
                     except ValueError:
@@ -328,6 +349,12 @@ class Controller:
                         raise Failure("missing_state", 502)
                     if self.ws is ws and self.state is self.reply_state:
                         self.remember(actual)
+                    if op=="white":
+                        running=fields["action"]!="stop"
+                        if bool(actual["whiteSec"])!=running or (running and any(
+                                actual[k]!=fields[k] for k in ("dimmer","zoom","focus"))):
+                            self.blocked=True
+                            raise Failure("state_mismatch",502)
                     if op=="input":
                         expected=fields["settings"]
                         if (any(actual[k]!=expected[k] for k in ("mode","cooldown")) or

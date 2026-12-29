@@ -142,7 +142,7 @@ static void printUSB(bool configured,bool connected,bool trial,uint32_t frames){
                   z.xmin,z.xmax,z.ymin,z.ymax,unsigned(ESP.getFreeHeap()));
     Serial.printf("angle1=%u angle2=%u angle3=%u angle4=%u ",
                   s.angles.angleDeg(0),s.angles.angleDeg(1),s.angles.angleDeg(2),s.angles.angleDeg(3));
-    Serial.printf("frameMs=%d seenMs=%d targetFrames=%u gaps=%u",
+    Serial.printf("whiteSec=%u frameMs=%d seenMs=%d targetFrames=%u gaps=%u",s.whiteSec,
                   int(s.radarState.frameAge(s.captured)),int(s.radarState.seenAge(s.captured)),
                   unsigned(s.radarState.targetFrames()),unsigned(s.radarState.gaps()));
     unsigned count=0;
@@ -198,7 +198,7 @@ static void serviceUSB(bool configured,bool blocked,bool connected,bool trial,ui
         }
         line[len]='\0';
         local::Guard guard(!blocked && strcmp(line,"ZINFO") && strcmp(line,"ZHTTP"));
-        const bool busy=blocked||!guard.ok;
+        const bool busy=blocked||!guard.ok||control::whiteActive();
         if(!overflow && !strcmp(line,"ZINFO"))printUSB(configured,connected,trial,frames);
         else if(!overflow && !strcmp(line,"ZBLE")){
             if(busy || configured)usbResult("ZBLE",configured?"standalone_only":"not_ready");

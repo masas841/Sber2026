@@ -71,6 +71,60 @@ static trigger::Contact contact;
 static bool dirty=false, paused=true, changed=false, active=false;
 static uint32_t saveAt=0;
 
+// RAM only. The presence task services this deadline even with no WSS, HTTP or radar frames.
+struct WhiteTest {
+    static constexpr uint32_t duration=120000;
+    Light output{};
+    uint32_t started=0;
+    bool running=false, stopping=false;
+    bool expired(uint32_t now)const{return uint32_t(now-started)>=duration;}
+    unsigned seconds(uint32_t now)const{
+        if(!running)return 0;
+        // Keep the interlock until the normal frame has actually gone out.
+        if(stopping||expired(now))return 1;
+        return (duration-uint32_t(now-started)+999)/1000;
+    }
+};
+static WhiteTest white;
+static bool whiteActive(){Lock hold;return white.running;}
+static const char* stopWhiteLocked(){
+    if(!white.running)return nullptr;
+    white.stopping=true;
+    Light idle=light;
+    idle.scene=1;
+    if(!dmxApply(idle,alignment))return "no_dmx";
+    light=idle;
+    white={};
+    visit.leave();
+    visit.restored();
+    changed=true;
+    return nullptr;
+}
+static const char* whiteCommand(const char* action,Light output={}){
+    Lock hold;
+    if(!strcmp(action,"stop"))return stopWhiteLocked();
+    if(!active||paused||white.stopping)return "not_ready";
+    const bool start=!strcmp(action,"start");
+    if(!start && strcmp(action,"adjust"))return "invalid";
+    if(output.scene!=1 || (start&&!output.dimmer))return "limits";
+    const uint32_t now=millis();
+    if(start==white.running || (!start&&white.expired(now)))return "not_ready";
+    if(start){
+        white.started=now;
+        white.running=true;
+        visit.leave();
+        visit.restored();
+    }
+    white.output=output;
+    if(!dmxApply(output,alignment,true)){
+        // A lost UART receipt can mean the test frame was already emitted.
+        stopWhiteLocked();
+        return "no_dmx";
+    }
+    changed=true;
+    return nullptr;
+}
+
 struct Snapshot {
     Light light;
     Alignment angles;
@@ -83,6 +137,7 @@ struct Snapshot {
     bool online;
     uint32_t captured;
     radar::LinkStatus link;
+    unsigned whiteSec;
 };
 static Snapshot snapshot(bool reported=false, radar::Trail* history=nullptr) {
     Lock hold;
@@ -91,8 +146,8 @@ static Snapshot snapshot(bool reported=false, radar::Trail* history=nullptr) {
     const auto link=links.status(now);
     bool online=inputs.useRadar && link.source!=radar::Path::None && tracker.online(now);
     if(history)*history=trail;
-    return {light,alignment,events.rule,events.count,events.last,inputs.useRadar?(online&&tracker.occupied()):contact.closed,
-            active,inputs,tracker,online,now,link};
+    return {white.running?white.output:light,alignment,events.rule,events.count,events.last,inputs.useRadar?(online&&tracker.occupied()):contact.closed,
+            active,inputs,tracker,online,now,link,white.seconds(now)};
 }
 static bool newStatus(){Lock hold;return changed;}
 static void resetInput(){
@@ -110,6 +165,7 @@ static void pause(bool value){Lock hold;paused=value;resetInput();}
 
 // Called with the scene lock held. Commit only after the UART accepts the new frame.
 static const char* apply(const Light& next,const Alignment* angles=nullptr,bool transient=false) {
+    if(white.running)return "not_ready";
     const Alignment& desired=angles?*angles:alignment;
     if(!desired.valid())return "limits";
     if(!dmxApply(next,desired))return "no_dmx";
@@ -140,6 +196,10 @@ static const char* apply(const Light& next,const Alignment* angles=nullptr,bool 
 // Called after consuming BOTH transports. A single missing UART report cannot
 // cause a return to the idle slide during Bluetooth takeover.
 static void serviceVisit(Source source,bool occupied,int32_t age,uint32_t now) {
+    if(white.running){
+        if(white.stopping || white.expired(now))stopWhiteLocked();
+        return;
+    }
     visit.update(occupied,age);
     if(paused)return;
     if(visit.returning){
@@ -158,7 +218,7 @@ static void serviceVisit(Source source,bool occupied,int32_t age,uint32_t now) {
     changed=true;
 }
 static const char* triggerLocked(Source source) {
-    if(auto error=events.reject(source,millis(),paused))return error;
+    if(auto error=events.reject(source,millis(),paused||white.running))return error;
     Light next=light;
     next.scene=source==Source::Sensor?visit.choose(esp_random()):trigger::Gate::next(next.scene);
     if(auto error=apply(next))return error;
@@ -175,7 +235,7 @@ static const char* fire(Source source) {
 static const char* setRule(trigger::Rule value, const Inputs* replacement=nullptr) {
     if(!value.valid() || value.mode!=Source::Sensor)return "limits";
     Lock hold;
-    if(paused)return "not_ready";
+    if(paused||white.running)return "not_ready";
     Inputs next=replacement?*replacement:inputs;
     if(next.useRadar>1 || !next.zone.valid())return "limits";
     next.rule=value.pack();
@@ -233,7 +293,7 @@ static void consume(const uint8_t* data,int n,uint32_t now,radar::Path path=rada
         const auto before=tracker.frames();
         const bool fire=links.feed(path,data[i],now,tracker);
         if(tracker.frames()!=before)trail.capture(tracker,now);
-        if(fire && !paused && events.rule.accepts(Source::Sensor))visit.enter();
+        if(fire && !paused && !white.running && events.rule.accepts(Source::Sensor))visit.enter();
     }
     bool occupied=tracker.online(now)&&tracker.occupied()&&links.status(now).source!=radar::Path::None;
     if(occupied!=wasOccupied)changed=true;
@@ -276,7 +336,7 @@ static void sensorTask(void*) {
                 const bool edge=contact.sample(pulse || !gpio_get_level(INPUT_PIN),now);
                 if(contact.closed!=before)changed=true;
                 const Source source=events.rule.contact();
-                if(edge && !paused && events.rule.accepts(source)) {
+                if(edge && !paused && !white.running && events.rule.accepts(source)) {
                     if(source==Source::Sensor)visit.enter();
                     else triggerLocked(source);
                 }

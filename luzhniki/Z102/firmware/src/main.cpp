@@ -76,7 +76,7 @@ bool fields(char* out,size_t len,bool reported) {
     const auto& z=s.settings.zone;
     int size=snprintf(out,len,
        R"("scene":%u,"dimmer":%u,"zoom":%u,"focus":%u,"mode":"%s","cooldown":%u,"input":%s,"last":"%s","triggers":%u,)"
-       R"("angle1":%u,"angle2":%u,"angle3":%u,"angle4":%u,)"
+       R"("whiteSec":%u,"angle1":%u,"angle2":%u,"angle3":%u,"angle4":%u,)"
         R"("color1":%u,"color2":%u,"color3":%u,"color4":%u,)"
        R"("radar":{"kind":"%s","zone":{"xmin":%d,"xmax":%d,"ymin":%d,"ymax":%d},"targets":[%s],)"
        R"("online":%d,"armed":%d,"occupied":%d,"frames":%u,"gaps":%u,"link":"%s",)"
@@ -84,7 +84,7 @@ bool fields(char* out,size_t len,bool reported) {
        R"("bleState":"%s","bleRSSI":%d,"bleEnabled":%d})",
        s.light.scene,s.light.dimmer,s.light.zoom,s.light.focus,trigger::name(s.rule.mode),
        unsigned(s.rule.cooldown),s.closed?"true":"false",trigger::name(s.last),unsigned(s.count),
-       s.angles.angleDeg(0),s.angles.angleDeg(1),s.angles.angleDeg(2),s.angles.angleDeg(3),
+       s.whiteSec,s.angles.angleDeg(0),s.angles.angleDeg(1),s.angles.angleDeg(2),s.angles.angleDeg(3),
         s.angles.color[0],s.angles.color[1],s.angles.color[2],s.angles.color[3],
        s.settings.useRadar?"radar":"contact",z.xmin,z.xmax,z.ymin,z.ymax,targets,
        s.online,s.online&&s.radarState.armed(),s.online&&s.radarState.occupied(),
@@ -146,6 +146,15 @@ int angleIndex(const char* key){
 }
 int colorIndex(const char* key){
     return strlen(key)==6 && !strncmp(key,"color",5) && key[5]>='1' && key[5]<='4'?key[5]-'1':-1;
+}
+const char* whiteLight(cJSON *j){
+    const char* action=textOf(j,"action");
+    if(!strcmp(action,"stop"))
+        return cJSON_GetArraySize(j)==4?control::whiteCommand(action):"invalid";
+    int64_t dimmer,zoom,focus;
+    if(cJSON_GetArraySize(j)!=7 || !number(item(j,"dimmer"),0,255,dimmer) ||
+       !number(item(j,"zoom"),0,255,zoom) || !number(item(j,"focus"),0,255,focus))return "invalid";
+    return control::whiteCommand(action,{1,uint8_t(dimmer),uint8_t(zoom),uint8_t(focus)});
 }
 const char* setLight(cJSON *j){
     control::Lock hold;
@@ -215,6 +224,11 @@ bool onText(const char* str) {
     local::Guard guard;
     if(!guard.ok)return ack(id,false,"not_ready");
     if(!history.remember(id))return ack(id,false,"duplicate");
+    if(!strcmp(op,"white")){
+        const char* err=whiteLight(j);
+        return ack(id,!err,err?err:"applied");
+    }
+    if(control::whiteActive())return ack(id,false,"not_ready");
     if(!strcmp(op,"set")||!strcmp(op,"mode")||!strcmp(op,"input")){
         const char* err=nullptr;
         if(!strcmp(op,"set"))err=setLight(j);
