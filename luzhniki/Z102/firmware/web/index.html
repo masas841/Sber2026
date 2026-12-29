@@ -245,7 +245,7 @@ footer span{white-space:nowrap}
 </form>
 </div></section>
 <section id="system" hidden>
-<div class="hero"><h1>Устройство</h1><p id="deviceInfo"></p></div>
+<div class="hero"><h1>Устройство</h1><p id="deviceInfo"></p><p id="netInfo"></p><p id="uartInfo"></p></div>
 <div class="cards even">
 <div class="stack">
 <form id="credentials" class="card" autocomplete="off">
@@ -306,7 +306,7 @@ function signedOut(error=''){
 function restart(msg){
  signedOut();show('login',false);show('restart',true);text('restartText',msg);
 }
-const friendly={busy:'Плата занята. Повторите позже.',invalid:'Проверьте введённые данные.',limited:'Слишком много попыток. Подождите и повторите.',not_ready:'Плата ещё не готова.',storage:'Не удалось сохранить данные.',old_build:'Требуется более новая сборка.',bad_signature:'Подпись прошивки не прошла проверку.',no_dmx:'Нет подтверждения от выхода DMX.'};
+const friendly={memory:'Мало памяти для статуса.',report_size:'Статус не поместился в буфер.',busy:'Плата занята. Повторите позже.',invalid:'Проверьте введённые данные.',limited:'Слишком много попыток. Подождите и повторите.',not_ready:'Плата ещё не готова.',storage:'Не удалось сохранить данные.',old_build:'Требуется более новая сборка.',bad_signature:'Подпись прошивки не прошла проверку.',no_dmx:'Нет подтверждения от выхода DMX.'};
 async function api(path,body,headers={},timeout=4600){
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),timeout);
  try{
@@ -407,8 +407,8 @@ async function poll(){
   show('login',false);show('app',true);show('session',true);show('restart',false);
   render(first);
  }catch(e){
-  online=false;
-  if(state){map();text('online','Нет связи');$('connection').classList.add('bad');show('blocked',true);text('blocked','Нет связи. Показаны последние данные. '+retry)}
+  clearTimeout(staleTimer);online=false;
+  if(state){map();text('online',e.message===retry?'Нет связи':'Нет статуса');$('connection').classList.add('bad');show('blocked',true);text('blocked',e.message+' Показаны последние данные.')}
   else{show('login',true);text('loginError',e.message||retry)}
  }finally{
   refreshing=false;lock();
@@ -717,6 +717,8 @@ function render(first){
  text('powerInfo',power);text('powerText',s.active?'Включено питание V+. При отключении плата перезапустится.':'При включении подаётся питание V+ и яркость 180/255. Плата перезапустится.');
  text('standalone',s.active?'Отключить автономный режим':'Включить автономный режим');show('powerCard',!s.configured);
  text('deviceInfo','Сборка '+s.build+' · Ethernet '+s.ip+' · WSS '+(s.wss?'подключён':'отключён'));
+ text('netInfo','WSS · попыток '+s.netAttempts+' · неудач '+s.wssFails+' · обрывов '+s.wssDrops+' · последняя ошибка '+(s.wssLast==='none'?'—':s.wssLast));
+ text('uartInfo','UART · байт '+s.uartBytes+' · битых пакетов '+s.uartBad+' · ошибок '+s.uartErr+' · переполнений '+s.uartOver+' · обрывов '+s.uartGaps+' · макс. '+s.uartMaxMs+' мс');
  if(first){
   $('peer').value=s.link?.peer||'HLK-LD2450_9CA4';lock();
   $('host').value=s.host||'';$('port').value=s.port;$('phy').value=s.phy;

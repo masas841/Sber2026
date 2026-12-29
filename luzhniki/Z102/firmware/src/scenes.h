@@ -3,6 +3,7 @@
 #include <Preferences.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "freertos/queue.h"
 #include "dmx.h"
 #include "triggers.h"
 #include "radar.h"
@@ -16,6 +17,8 @@ namespace control {
 using trigger::Source;
 static constexpr gpio_num_t INPUT_PIN=GPIO_NUM_13;
 static constexpr uart_port_t RX_PORT=UART_NUM_1;
+static QueueHandle_t uartEvents=nullptr;
+static constexpr unsigned eventDepth=16;
 static bool initInput(){
     // One input, two consumers selected in software. Never drive this pin.
     // Install once on the same core, avoid remapping Ethernet pins via Serial1.
@@ -26,7 +29,7 @@ static bool initInput(){
     c.source_clk=UART_SCLK_DEFAULT;
     return gpio_reset_pin(INPUT_PIN)==ESP_OK &&
            gpio_set_direction(INPUT_PIN,GPIO_MODE_INPUT)==ESP_OK &&
-           uart_driver_install(RX_PORT,1024,0,0,nullptr,0)==ESP_OK &&
+           uart_driver_install(RX_PORT,1024,0,eventDepth,&uartEvents,0)==ESP_OK &&
            uart_param_config(RX_PORT,&c)==ESP_OK &&
            uart_set_pin(RX_PORT,UART_PIN_NO_CHANGE,INPUT_PIN,UART_PIN_NO_CHANGE,UART_PIN_NO_CHANGE)==ESP_OK &&
            gpio_set_pull_mode(INPUT_PIN,GPIO_PULLUP_ONLY)==ESP_OK;
@@ -39,6 +42,17 @@ struct Inputs {
 static Inputs inputs;
 static radar::Tracker tracker;
 static radar::Links links;
+static void drainEvents(){
+    // Data still comes from uart_read_bytes. Never flush on an error.
+    uart_event_t event{};
+    for(unsigned i=0;i<eventDepth && xQueueReceive(uartEvents,&event,0)==pdTRUE;++i){
+        switch(event.type){
+            case UART_FRAME_ERR: case UART_PARITY_ERR: case UART_BREAK: links.wireError();break;
+            case UART_FIFO_OVF: case UART_BUFFER_FULL: links.wireOverrun();break;
+            default: break;
+        }
+    }
+}
 static radar::Trail trail;
 static bool pulse=false;
 static bool wasOccupied=false;
@@ -90,6 +104,7 @@ static void resetInput(){
     reserve::demand(inputs.useRadar && !paused);
     trail.clear();
     uart_flush_input(RX_PORT);
+    xQueueReset(uartEvents);
 }
 static void pause(bool value){Lock hold;paused=value;resetInput();}
 
@@ -239,8 +254,10 @@ static void sensorTask(void*) {
             const uint32_t now=millis();
             events.tick(now);
             uint8_t bytes[256];
+            drainEvents();
             const int n=uart_read_bytes(RX_PORT,bytes,sizeof bytes,0);
             if(inputs.useRadar){
+                if(n<0)links.wireError();
                 consume(bytes,n,now);
                 if(reserve::enabled() && !paused){
                     radar::Batch batch;

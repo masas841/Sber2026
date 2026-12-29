@@ -1,4 +1,5 @@
 #pragma once
+#include "status_report.h"
 // Included once after the transport and scene helpers. Only the HTTP task uses sessions.
 namespace local {
 static constexpr char ssid[]="OMStudio-Z102";
@@ -96,7 +97,8 @@ template<size_t N>static bool header(httpd_req_t* r,const char* name,char (&out)
 }
 static esp_err_t reply(httpd_req_t* r,int code=200,const char* reason=nullptr){
     const char* status=code==200?"200 OK":code==400?"400 Bad Request":code==401?"401 Unauthorized":
-        code==409?"409 Conflict":code==429?"429 Too Many Requests":code==404?"404 Not Found":"403 Forbidden";
+        code==409?"409 Conflict":code==429?"429 Too Many Requests":code==404?"404 Not Found":
+        code==503?"503 Service Unavailable":"403 Forbidden";
     httpd_resp_set_status(r,status);
     httpd_resp_set_type(r,"application/json");
     char out[96];
@@ -151,17 +153,19 @@ static esp_err_t report(httpd_req_t* r){
             used?",":"",i+1,t.x,t.y,t.speed);
     }
     // Only the synchronous HTTP server task calls report. Keep the bounded reply off its stack.
-    constexpr size_t reportSize=4096;
-    std::unique_ptr<char[]> storage(new(std::nothrow) char[reportSize]);
-    if(!storage)return reply(r,409,"busy");
-    char* json=storage.get();
-    int n=snprintf(json,reportSize,
+    std::unique_ptr<StatusReport> storage(new(std::nothrow) StatusReport);
+    if(!storage)return reply(r,503,"memory");
+    const bool connected=joined.load();
+    const auto& u=s.link.uart;
+    const int prefix=snprintf(storage->json,sizeof storage->json,
         R"({"build":%u,"scene":%u,"dimmer":%u,"zoom":%u,"focus":%u,"mode":"%s","cooldown":%u,)"
         R"("angle1":%u,"angle2":%u,"angle3":%u,"angle4":%u,)"
         R"("color1":%u,"color2":%u,"color3":%u,"color4":%u,)"
         R"("kind":"%s","input":%s,"triggers":%u,"last":"%s","active":%s,"configured":%s,)"
         R"("ip":"%s","wss":%s,"host":"%s","port":%u,"phy":%u,"frames":%u,"uptime":%u,"busy":%s,"pending":%s,)"
         R"("netStep":"%s","netAttempts":%u,"heapFree":%u,"heapLargest":%u,)"
+        R"("wssFails":%u,"wssDrops":%u,"wssLast":"%s","wssMs":%d,)"
+        R"("uartBytes":%u,"uartBad":%u,"uartErr":%u,"uartOver":%u,"uartGaps":%u,"uartMaxMs":%u,)"
         R"("zone":{"xmin":%d,"xmax":%d,"ymin":%d,"ymax":%d},)"
         R"("link":{"source":"%s","wireMs":%d,"bleMs":%d,"wireFrames":%u,"bleFrames":%u,)"
         R"("switches":%u,"peer":"%s","status":"%s","rssi":%d},)"
@@ -171,9 +175,11 @@ static esp_err_t report(httpd_req_t* r){
         s.angles.angleDeg(0),s.angles.angleDeg(1),s.angles.angleDeg(2),s.angles.angleDeg(3),
         s.angles.color[0],s.angles.color[1],s.angles.color[2],s.angles.color[3],
         s.settings.useRadar?"radar":"contact",tf(s.closed),unsigned(s.count),trigger::name(s.last),tf(s.enabled),tf(configured),
-        configured?ETH.localIP().toString().c_str():"0.0.0.0",tf(joined.load()),configured?cfg.host:"",cfg.port,cfg.address,
+        configured?ETH.localIP().toString().c_str():"0.0.0.0",tf(connected),configured?cfg.host:"",cfg.port,cfg.address,
         unsigned(dmxFrames()),unsigned(millis()/1000),tf(owned.load()),tf(pending.load()),
-        dialState.load(),dialAttempts.load(),unsigned(ESP.getFreeHeap()),unsigned(ESP.getMaxAllocHeap()),
+        netStats.step.load(),netStats.attempts.load(),unsigned(ESP.getFreeHeap()),unsigned(ESP.getMaxAllocHeap()),
+        netStats.failures.load(),netStats.drops.load(),netStats.lastError.load(),netStats.welcomeAge(connected,millis()),
+        unsigned(u.bytes),unsigned(u.broken),unsigned(u.errors),unsigned(u.overruns),unsigned(u.gaps),unsigned(u.maxGapMs),
         z.xmin,z.xmax,z.ymin,z.ymax,
         radar::name(s.link.source),int(s.link.wireAge),int(s.link.bleAge),
         unsigned(s.link.wireFrames),unsigned(s.link.bleFrames),unsigned(s.link.switches),
@@ -181,14 +187,10 @@ static esp_err_t report(httpd_req_t* r){
         tf(s.online),tf(s.online&&s.radarState.armed()),tf(s.online&&s.radarState.occupied()),unsigned(s.radarState.frames()),targets,
         int(s.radarState.frameAge(s.captured)),int(s.radarState.seenAge(s.captured)),
         unsigned(s.radarState.targetFrames()),unsigned(s.radarState.gaps()));
-    if(n<=0||n>=int(reportSize)-4)return reply(r,409,"busy");
-    const int m=history.write(json+n,sizeof(json)-n-3,s.captured);
-    if(m<0)return reply(r,409,"busy");
-    n+=m;
-    memcpy(json+n,"]}}",4);
-    n+=3;
+    const int n=storage->finish(prefix,history,s.captured);
+    if(n<0)return reply(r,503,"report_size");
     httpd_resp_set_type(r,"application/json");
-    return httpd_resp_send(r,json,n);
+    return httpd_resp_send(r,storage->json,n);
 }
 static esp_err_t restart(httpd_req_t* r){
     control::pause(true);control::flush(true);

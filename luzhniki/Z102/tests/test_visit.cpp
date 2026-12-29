@@ -13,6 +13,15 @@ static uint32_t clockNow=0,entropy=0;
 uint32_t millis(){return clockNow;}
 uint32_t esp_random(){return entropy++;}
 using gpio_num_t=int;using uart_port_t=int;using SemaphoreHandle_t=void*;
+using QueueHandle_t=void*;
+enum {UART_DATA,UART_FRAME_ERR,UART_PARITY_ERR,UART_BREAK,UART_FIFO_OVF,UART_BUFFER_FULL,pdTRUE=1};
+struct uart_event_t {int type;};
+std::vector<int> uartQueue;
+void xQueueReset(QueueHandle_t){uartQueue.clear();}
+int xQueueReceive(QueueHandle_t,uart_event_t* e,int){
+    if(uartQueue.empty())return 0;
+    e->type=uartQueue.back();uartQueue.pop_back();return pdTRUE;
+}
 constexpr int GPIO_NUM_13=13,UART_NUM_1=1,UART_DATA_8_BITS=8,UART_PARITY_DISABLE=0,UART_STOP_BITS_1=1,
     UART_HW_FLOWCTRL_DISABLE=0,UART_SCLK_DEFAULT=0,ESP_OK=0,GPIO_MODE_INPUT=0,UART_PIN_NO_CHANGE=-1,
     GPIO_PULLUP_ONLY=0,portMAX_DELAY=500,pdPASS=1;
@@ -68,6 +77,11 @@ int main(){
     uint8_t prior[4]={75,75,0,0};
     n.putBytes("angles11",prior,4);
     assert(start(true,false)&&light.scene==1&&light.dimmer==167);
+    uartQueue={UART_FRAME_ERR,UART_DATA,UART_PARITY_ERR,UART_FIFO_OVF,UART_BUFFER_FULL,UART_BREAK};
+    drainEvents();
+    assert(snapshot().link.uart.errors==3 && snapshot().link.uart.overruns==2);
+    resetInput();
+    assert(!snapshot().link.uart.errors && !snapshot().link.uart.overruns);
     assert(alignment.angleDeg(0)==225 && alignment.angleDeg(1)==225 && packet.slot[4]==0);
     assert(setRule({Source::Camera,1000})&&setRule({Source::Qr,1000})&&setRule({Source::All,1000}));
     Alignment a{{5,15,55,120},{3,4,5,1}};

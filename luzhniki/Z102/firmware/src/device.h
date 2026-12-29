@@ -152,6 +152,13 @@ static void printUSB(bool configured,bool connected,bool trial,uint32_t frames){
         ++count;
         Serial.printf(" x%d=%d y%d=%d v%d=%d",i+1,t.x,i+1,t.y,i+1,t.speed);
     }
+    const auto& u=s.link.uart;
+    Serial.printf(" uartBytes=%u uartBad=%u uartErr=%u uartOver=%u uartGaps=%u uartMaxMs=%u",
+                  unsigned(u.bytes),unsigned(u.broken),unsigned(u.errors),unsigned(u.overruns),
+                  unsigned(u.gaps),unsigned(u.maxGapMs));
+    Serial.printf(" netStep=%s netAttempts=%u wssFails=%u wssDrops=%u wssLast=%s wssMs=%d",
+                  netStats.step.load(),netStats.attempts.load(),netStats.failures.load(),
+                  netStats.drops.load(),netStats.lastError.load(),netStats.welcomeAge(connected,millis()));
     Serial.printf(" targets=%u link=%s wireMs=%d bleMs=%d wireFrames=%u bleFrames=%u switches=%u "
                   "bleState=%s blePeer=%s bleRSSI=%d\n",count,radar::name(s.link.source),
                   int(s.link.wireAge),int(s.link.bleAge),unsigned(s.link.wireFrames),unsigned(s.link.bleFrames),

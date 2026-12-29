@@ -41,11 +41,14 @@ int main(){
         auto s=b.links.status(start+1200);
         assert(s.source==Path::Ble && s.wireAge==500 && s.bleAge==0 && s.switches==1);
         assert(s.wireFrames==8 && s.bleFrames==13 && b.hits==1);
+        assert(s.uart.bytes==9*30 && s.uart.broken==1 && !s.uart.gaps);
         for(unsigned t=1300;t<=1800;t+=100)b.send(Path::Ble,start+t,true);
         assert(b.hits==1 && !b.tracker.armed());
         for(unsigned t=1900;t<=2400;t+=100)b.send(Path::Ble,start+t,false);
         assert(b.tracker.armed());
         b.send(Path::Wire,start+2500,false);
+        auto stats=b.links.status(start+2500).uart;
+        assert(stats.gaps==1 && stats.maxGapMs==1800 && stats.bytes==300);
         for(unsigned t=2500;t<=2800;t+=100)b.send(Path::Ble,start+t,true);
         assert(b.links.status(start+2800).source==Path::Ble && b.hits==2);
         // One isolated UART report must not count towards the stable second.

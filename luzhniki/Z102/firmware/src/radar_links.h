@@ -12,10 +12,16 @@ inline bool exactPeer(const char* peer) {
     return peer && ldread::radarName(peer) && strlen(peer)>strlen("HLK-LD2450");
 }
 
+// UART evidence since the most recent input reset, including while BLE
+// is selected. A broken footer is different from a driver framing error.
+struct WireStats {
+    uint32_t bytes=0, broken=0, errors=0, overruns=0, gaps=0, maxGapMs=0;
+};
 struct LinkStatus {
     Path source;
     int32_t wireAge,bleAge;
     uint32_t wireFrames,bleFrames,switches;
+    WireStats uart;
 };
 
 // The two paths report the same physical scene. A standby packet is never
@@ -33,13 +39,16 @@ class Links {
         }
     };
     Stream wire_,ble_;
+    WireStats uart_;
     uint32_t switches_=0;
     Path selected_=Path::None;
 public:
     LinkStatus status(uint32_t now)const {
         bool live=selected_==Path::Wire?wire_.fresh(now):selected_==Path::Ble && ble_.fresh(now);
-        return {live?selected_:Path::None,wire_.age(now),ble_.age(now),wire_.frames,ble_.frames,switches_};
+        return {live?selected_:Path::None,wire_.age(now),ble_.age(now),wire_.frames,ble_.frames,switches_,uart_};
     }
+    void wireError(){++uart_.errors;}
+    void wireOverrun(){++uart_.overruns;}
     void disconnectBle(Tracker& tracker){
         ble_.decoder=Framer{};
         ble_.seen=false;
@@ -48,6 +57,17 @@ public:
     bool feed(Path path,uint8_t byte,uint32_t now,Tracker& tracker){
         Stream& s=path==Path::Wire?wire_:ble_;
         auto state=s.decoder.push(byte,now);
+        if(path==Path::Wire){
+            ++uart_.bytes;
+            if(state==Framer::Broken)++uart_.broken;
+            if(state==Framer::Ready && s.seen){
+                const uint32_t gap=now-s.last;
+                if(gap>=Tracker::timeoutMs){
+                    ++uart_.gaps;
+                    if(gap>uart_.maxGapMs)uart_.maxGapMs=gap;
+                }
+            }
+        }
         if(state==Framer::Broken && selected_==path)tracker.damaged();
         if(state!=Framer::Ready)return false;
         s.record(now);

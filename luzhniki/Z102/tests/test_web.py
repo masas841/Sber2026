@@ -17,12 +17,14 @@ SHOTS = Path(os.getenv("Z102_WEB_SHOTS", tempfile.gettempdir()))
 TEST_PIN = "08461235"
 TOKEN = "fe" * 32
 IMAGE = b"\xe9" + bytes(1535)
-MANIFEST = dict(build=15, size=len(IMAGE), sha256=hashlib.sha256(IMAGE).hexdigest(),
+MANIFEST = dict(build=16, size=len(IMAGE), sha256=hashlib.sha256(IMAGE).hexdigest(),
                 signature="ab" * 70)
 
 
 def initial():
-    return dict(build=14, color1=0,color2=1,color3=2,color4=5, angle1=0, angle2=90, angle3=180, angle4=270, scene=1, dimmer=0, zoom=128, focus=128, mode="sensor", cooldown=3000,
+    return dict(build=15, color1=0,color2=1,color3=2,color4=5, angle1=0, angle2=90, angle3=180, angle4=270, scene=1, dimmer=0, zoom=128, focus=128, mode="sensor", cooldown=3000,
+                uartBytes=66300,uartErr=2,uartOver=1,uartBad=7,uartGaps=5,uartMaxMs=743,
+                netAttempts=4,wssFails=1,wssDrops=2,wssLast="heartbeat_timeout",
                 kind="radar", input=False, triggers=42, last="sensor", active=False, configured=False,
                 ip="0.0.0.0", wss=False, host="", port=443, phy=1, frames=19876, uptime=552,
                 busy=False, pending=False, zone=dict(xmin=-750, xmax=750, ymin=500, ymax=2000),
@@ -39,6 +41,7 @@ class MockBoard:
         self.data = initial()
         self.calls = []
         self.failure = None
+        self.state_error = None
         self.violations = []
         self.polls = 0
 
@@ -57,6 +60,8 @@ class MockBoard:
             return web.json_response({"ok": False}, status=401)
         if req.method == "GET" and action == "state":
             self.polls += 1
+            if self.state_error:
+                return web.json_response(dict(ok=False,error=self.state_error),status=503)
             return web.json_response(self.data)
         if req.method != "POST":
             self.violations.append(action)
@@ -158,6 +163,11 @@ async def run_case(browser, board, origin, width, height):
         await expect(node("#coords")).to_contain_text("-0,08 м/с")
         await expect(node("#coords .track span").last).to_have_text("3")
         await shot("radar")
+        board.state_error="report_size"
+        await expect(node("#blocked")).to_contain_text("буфер")
+        await expect(node("#online")).to_have_text("Нет статуса")
+        board.state_error=None
+        await expect(node("#online")).to_have_text("На связи")
         board.data["link"]["status"]="unavailable"
         await expect(node("#backupForm")).to_be_hidden()
         await expect(node("#input")).to_have_text("IO13")
@@ -288,6 +298,8 @@ async def run_case(browser, board, origin, width, height):
             await expect(node("#notice")).to_contain_text(fragment)
         await node('[data-page="system"]').click()
         await node("#host").fill("wss://bad.test")
+        await expect(node("#netInfo")).to_contain_text("heartbeat_timeout")
+        await expect(node("#uartInfo")).to_contain_text("743 мс")
         await node("#token").fill(TOKEN)
         await node("#saveNetwork").click()
         await expect(node("#notice")).to_contain_text("IPv4")
@@ -305,15 +317,15 @@ async def run_case(browser, board, origin, width, height):
         assert board.calls[-1] == ("network", dict(host="unit.test", port=17443, phy=0))
         await expect(node("#powerCard")).to_be_hidden()
         await node("#image").set_input_files(dict(name="firmware.bin", mimeType="application/octet-stream", buffer=IMAGE))
-        for build in (14, 15):
+        for build in (15, 16):
             manifest = dict(MANIFEST, build=build)
             await node("#manifest").set_input_files(dict(name="manifest.json", mimeType="application/json",
                                                         buffer=json.dumps(manifest).encode()))
             await node("#ota").click()
-            if build == 14:
+            if build == 15:
                 await expect(node("#notice")).to_contain_text("новее")
         await reconnect()
-        await expect(node("#build")).to_contain_text("v15")
+        await expect(node("#build")).to_contain_text("v16")
         assert board.calls[-1] == ("ota", {})
         await node("#reboot").click()
         await reconnect()

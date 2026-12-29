@@ -14,6 +14,8 @@
 #include "dmx.h"
 #include "identity.h"
 #include "scenes.h"
+#include "network_stats.h"
+static NetworkStats netStats;
 #include "device.h"
 #include "ota.h"
 #include <atomic>
@@ -31,8 +33,6 @@ esp_transport_handle_t tls=nullptr, ws=nullptr;
 constexpr size_t maxFrame=8196;
 std::unique_ptr<uint8_t[]> sessionRx;
 bool deferWeb=false;
-std::atomic<unsigned> dialAttempts(0);
-std::atomic<const char*> dialState("ethernet");
 bool configured=false, ready=false, apTrial=false;
 std::atomic<bool> joined(false);
 uint32_t localSince=0,localFrames=0;
@@ -46,12 +46,13 @@ int64_t serverEpoch=0;
 bool networkReady=false;
 
 int64_t nowMs(){timeval t{};gettimeofday(&t,nullptr);return int64_t(t.tv_sec)*1000+t.tv_usec/1000;}
-void disconnect(){
+void disconnect(const char* reason){
+    netStats.ended(joined.exchange(false),reason);
     sessionRx.reset();
     if(update.active){update.abort();control::pause(pending.load());local::owned.store(false);}
     if(ws){esp_transport_close(ws);esp_transport_destroy(ws);ws=nullptr;}
     if(tls){esp_transport_destroy(tls);tls=nullptr;}
-    joined=false;watchRadar=false;
+    watchRadar=false;
     nextTry=millis()+backoff+esp_random()%500;
     backoff=std::min<uint32_t>(backoff*2,pending.load()?5000U:30000U);
 }
@@ -121,8 +122,8 @@ void reboot(const char* id){
     delay(350);ESP.restart();
 }
 bool connectDevice(){
-    ++dialAttempts;
-    dialState="transport";
+    ++netStats.attempts;
+    netStats.step="transport";
     tls=esp_transport_ssl_init();
     if(!tls)return false;
     if(cfg.ca) esp_transport_ssl_set_cert_data(tls,cfg.ca.get(),strlen(cfg.ca.get())+1);
@@ -134,9 +135,9 @@ bool connectDevice(){
     options.ws_path="/device";
     options.auth=auth;
     if(esp_transport_ws_set_config(ws,&options)!=ESP_OK)return false;
-    dialState="wss";
+    netStats.step="wss";
     if(esp_transport_connect(ws,cfg.host,cfg.port,9000)<0)return false;
-    dialState="hello";
+    netStats.step="hello";
     opened=lastSeen=millis();
     return state("hello");
 }
@@ -188,9 +189,10 @@ bool onText(const char* str) {
             serverEpoch=server+rtt/2;
         }else if(!joined) return false;
         lastSeen=millis();
+        netStats.welcomeAt=lastSeen;
         watchRadar=cJSON_IsTrue(item(j,"watch"));
         if(!joined){
-            dialState="ready";
+            netStats.step="ready";
             joined=true;healthSince=lastSeen;framesThen=dmxFrames();backoff=1000;
             Serial.println("WSS authenticated");
         }
@@ -347,23 +349,29 @@ void loop(){
     if(ready && configured && ETH.hasIP() && (!ntpStarted ||
        (nowMs()<1704067200000LL && now-ntpTry>45000))){
         Serial.println("Synchronizing UTC over NTP");
-        dialState="ntp";
+        netStats.step="ntp";
         ntpStarted=true; ntpTry=now;
         configTime(0,0,"pool.ntp.org","time.cloudflare.com","time.google.com");
     }
     if(!ready||!configured||!ETH.hasIP()||nowMs()<1704067200000LL){
-        if(ws) disconnect();
+        const char* waitFor=ETH.hasIP()?"ntp":"ethernet";
+        if(ws) disconnect(waitFor);
+        netStats.step=waitFor;
         delay(50);return;
     }
     if(!ws){
         if(int32_t(now-nextTry)<0){ delay(30);return; }
-        if(!connectDevice()){Serial.println("WSS connection unavailable");disconnect();}
+        if(!connectDevice()){Serial.println("WSS connection unavailable");disconnect(netStats.step.load());}
         return;
     }
-    if((!joined && now-opened>10000) || now-lastSeen>31000 ||
-       (update.active && now-update.activity>25000) ||
-       ((now-lastSent>=10000 || (joined && !update.active && now-lastSent>=(watchRadar?250U:1000U) && (watchRadar||control::newStatus()))) && !state("status")) || !readMessage()){
+    const char* reason=nullptr;
+    if(!joined && now-opened>10000)reason="welcome_timeout";
+    else if(now-lastSeen>31000)reason="heartbeat_timeout";
+    else if(update.active && now-update.activity>25000)reason="ota_timeout";
+    else if((now-lastSent>=10000 || (joined && !update.active && now-lastSent>=(watchRadar?250U:1000U) && (watchRadar||control::newStatus()))) && !state("status"))reason="tx";
+    else if(!readMessage())reason="rx_protocol";
+    if(reason){
         Serial.println("Session ended, holding last frame");
-        disconnect();
+        disconnect(reason);
     }
 }

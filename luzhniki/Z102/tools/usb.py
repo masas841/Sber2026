@@ -11,7 +11,7 @@ def request(u, command, expected, timeout=18):
     u.flush()
     until=time.monotonic()+timeout
     while time.monotonic()<until:
-        line=u.read_until(b"\n",1024).decode("ascii","replace").strip()
+        line=u.read_until(b"\n",2048).decode("ascii","replace").strip()
         if line.startswith(expected+" "):
             return line[len(expected)+1:]
     raise TimeoutError("Нет подтверждения от Z102. Проверьте порт и версию платы.")
